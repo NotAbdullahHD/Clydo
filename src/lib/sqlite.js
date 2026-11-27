@@ -169,6 +169,18 @@ const schema = `
     crown_plays INTEGER NOT NULL DEFAULT 0,
     crown_at INTEGER NOT NULL DEFAULT 0
   ) WITHOUT ROWID;
+
+  CREATE TABLE IF NOT EXISTS reminders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL,
+    guild_id TEXT,
+    channel_id TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'reminder',
+    text TEXT NOT NULL,
+    at INTEGER NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS reminders_at ON reminders (at);
 `;
 
 let database = null;

@@ -1,4 +1,5 @@
 import { Events } from 'discord.js';
+import { cached } from './config.js';
 import { resolve as resolveAlias } from './alias.js';
 import { open as openBrowser } from './browser.js';
 import { failMessage } from './errors.js';
@@ -12,6 +13,19 @@ import { failMessage } from './errors.js';
 
 export const prefix = process.env.PREFIX?.trim() || ',';
 
+/**
+ * the prefix this guild answers to.
+ *
+ * `,prefix set !` stores an override per server; routing asks this on every
+ * message and falls back to the environment's character. anything that prints a
+ * usage line can call it too, so the text agrees with what the bot listens for.
+ */
+export function prefixFor(guildId) {
+  const custom = guildId ? cached(guildId, 'prefix') : null;
+
+  return typeof custom === 'string' && custom ? custom : prefix;
+}
+
 /** prefix-only commands may not have slash data at all. */
 const namesOf = (command) => [command.name, command.data?.name, ...(command.names ?? [])].filter(Boolean);
 
@@ -19,10 +33,11 @@ export function route(client) {
   client.on(Events.MessageCreate, async (message) => {
     if (!message.guild || message.author.bot) return;
 
+    const active = prefixFor(message.guildId);
     const content = message.content ?? '';
-    if (!content.startsWith(prefix)) return;
+    if (!content.startsWith(active)) return;
 
-    const [rawName, ...args] = content.slice(prefix.length).trim().split(/\s+/);
+    const [rawName, ...args] = content.slice(active.length).trim().split(/\s+/);
     const name = rawName?.toLowerCase();
     if (!name) return;
 
@@ -48,7 +63,7 @@ export function route(client) {
     try {
       await command.prefix(message, args, client);
     } catch (error) {
-      await failMessage(message, error, `${prefix}${name}`);
+      await failMessage(message, error, `${active}${name}`);
     }
   });
 }

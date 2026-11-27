@@ -25,6 +25,7 @@ import { watch as watchAntinuke } from './lib/antinuke.js';
 import { watch as watchAfk } from './lib/afk.js';
 import { failInteraction, holdOnline, report } from './lib/errors.js';
 import { prefix, route as routePrefix } from './lib/prefix.js';
+import { start as startReminders } from './lib/reminders.js';
 import { watch as watchSobReactions } from './lib/reactions.js';
 import { open as openStore } from './lib/sqlite.js';
 import { migrate as migrateJson } from './lib/import-json.js';
@@ -267,6 +268,7 @@ async function registerCommands() {
 client.once(Events.ClientReady, async (ready) => {
   log(`online as ${ready.user.tag}.`);
   await validateEmoji(client, log);
+  startReminders(client, log);
   log('counts: data/slink.db.');
   log(presenceIntent ? 'presence intent: on.' : 'presence intent: off.');
   log(membersIntent ? 'members intent: on.' : 'members intent: off — welcome, autoroles and member logs wait for it.');

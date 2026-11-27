@@ -1,4 +1,4 @@
-import { MessageFlags } from 'discord.js';
+import { EmbedBuilder, MessageFlags } from 'discord.js';
 import { emoji } from './emoji.js';
 import { simple } from './card.js';
 import { palette } from './theme.js';
@@ -32,6 +32,13 @@ export function no(text) {
 
 /** a quiet aside, small and grey. */
 export const aside = (text) => say(`-# ${text}`);
+
+/** one line of text and a picture — the only reason to keep an embed around. */
+export const image = (label, url) => ({
+  content: String(label ?? ''),
+  embeds: [new EmbedBuilder().setColor(palette.panel).setImage(url)],
+  allowedMentions: { parse: [] },
+});
 
 /** send a receipt and swallow a deleted channel. */
 export const tell = (message, payload) => message.reply(payload).catch(() => null);

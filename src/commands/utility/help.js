@@ -8,7 +8,7 @@ import { of as aliasOf } from '../../lib/alias.js';
 import { get as appearance } from '../../lib/appearance.js';
 import { open as openBrowser } from '../../lib/browser.js';
 import { facts, heading, listing, payload, quiet, rule, shell } from '../../lib/card.js';
-import { prefix as prefixChar } from '../../lib/prefix.js';
+import { prefixFor } from '../../lib/prefix.js';
 
 /**
  * /help and ,help — the same card in both places: who slink is, how much of it
@@ -39,7 +39,8 @@ function grouped(client) {
   return map;
 }
 
-export function build(client, selected = home, look = null) {
+export function build(client, selected = home, look = null, guildId = null) {
+  const mark = prefixFor(guildId);
   const modules = grouped(client);
   const total = client.commands.size;
   const list = [...(modules.get(selected) ?? [])].sort();
@@ -49,7 +50,7 @@ export function build(client, selected = home, look = null) {
   heading(box, {
     title: at ? 'slink help' : `slink help — ${selected}`,
     note: at
-      ? `${total} commands · ${modules.size} modules · prefix ${prefixChar}`
+      ? `${total} commands · ${modules.size} modules · prefix ${mark}`
       : `${list.length} command${list.length === 1 ? '' : 's'} in this module`,
     avatar: at ? client.user?.displayAvatarURL({ size: 256 }) : null,
   });
@@ -69,7 +70,7 @@ export function build(client, selected = home, look = null) {
     box.addTextDisplayComponents(quiet(look.bio));
   }
 
-  box.addTextDisplayComponents(quiet(`use ${prefixChar}help <command> for one line about it`));
+  box.addTextDisplayComponents(quiet(`use ${mark}help <command> for one line about it`));
 
   const menu = new StringSelectMenuBuilder()
     .setCustomId('help:module')
@@ -90,8 +91,9 @@ function detail(client, name, guildId = null) {
   const command = client.commands.get(name);
   if (!command) return null;
 
+  const mark = prefixFor(guildId);
   const module = client.categories?.get(name) ?? 'core';
-  const usage = command.data ? `/${name}` : `${prefixChar}${name}`;
+  const usage = command.data ? `/${name}` : `${mark}${name}`;
   const shorts = [
     ...(command.names ?? []).filter((short) => short !== name),
     ...(guildId ? aliasOf(guildId, name) : []),
@@ -104,7 +106,7 @@ function detail(client, name, guildId = null) {
     ['module', module],
     ['usage', `\`${usage}\``],
     ['does', describe(client, name) || 'nothing documented'],
-    shorts.length ? ['also', shorts.map((short) => `\`${prefixChar}${short}\``).join('  ')] : null,
+    shorts.length ? ['also', shorts.map((short) => `\`${mark}${short}\``).join('  ')] : null,
   ]));
 
   return payload(box);
@@ -117,14 +119,14 @@ function live(message, client, userId, look = null) {
   });
 
   collector.on('collect', async (press) => {
-    await press.update(build(client, press.values?.[0] ?? home, look));
+    await press.update(build(client, press.values?.[0] ?? home, look, message.guildId ?? null));
   });
 
 }
 
 export async function execute(interaction) {
   const look = interaction.guildId ? await appearance(interaction.guildId) : null;
-  const reply = await interaction.reply({ ...build(interaction.client, home, look), fetchReply: true });
+  const reply = await interaction.reply({ ...build(interaction.client, home, look, interaction.guildId ?? null), fetchReply: true });
   live(reply, interaction.client, interaction.user.id, look);
 }
 
@@ -144,6 +146,6 @@ export async function prefix(message, args) {
   }
 
   const look = message.guild ? await appearance(message.guild.id) : null;
-  const sent = await message.reply(build(message.client, home, look));
+  const sent = await message.reply(build(message.client, home, look, message.guildId ?? null));
   live(sent, message.client, message.author.id, look);
 }
