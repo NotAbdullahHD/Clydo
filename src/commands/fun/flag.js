@@ -75,7 +75,7 @@ export async function leaderboard(guild) {
     .setColor(palette.panel)
     .setTitle(',flags leaderboard')
     .setDescription(`Top flag guessers in the server\n\n${list}`)
-    .setFooter({ text: `Page 1/${Math.max(1, Math.ceil(count / 10))}` });
+    .setFooter({ text: `page 1/${Math.max(1, Math.ceil(count / 10))}` });
 }
 
 export async function prefix(message) {

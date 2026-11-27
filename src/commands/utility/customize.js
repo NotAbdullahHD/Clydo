@@ -43,7 +43,7 @@ const footnote = 'these apply to this server only.';
 function card(record) {
   return new EmbedBuilder()
     .setColor(palette.panel)
-    .setTitle('Customization')
+    .setTitle('customization')
     .setDescription(record.bio ? `${blurb}\n\n${record.bio}` : blurb)
     .setFooter({ text: footnote });
 }

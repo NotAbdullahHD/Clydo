@@ -1,11 +1,12 @@
 import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
+import { palette } from '../../lib/theme.js';
 
 /** `,slowmode <0-21600>` — 0 turns it off. */
 
 export const name = 'slowmode';
 
 export async function prefix(message, args) {
-  const err = (text) => message.reply({ embeds: [new EmbedBuilder().setColor(0xED4245).setDescription(text)] });
+  const err = (text) => message.reply({ embeds: [new EmbedBuilder().setColor(palette.bad).setDescription(text)] });
 
   if (!message.member.permissions.has(PermissionFlagsBits.ManageChannels)) {
     return err('You need **Manage Channels** permission.');
@@ -22,5 +23,5 @@ export async function prefix(message, args) {
     ? 'Slowmode **disabled** in this channel.'
     : `Slowmode set to **${seconds}s** in this channel.`;
 
-  return message.reply({ embeds: [new EmbedBuilder().setColor(0x8d7bb4).setDescription(text)] });
+  return message.reply({ embeds: [new EmbedBuilder().setColor(palette.accent).setDescription(text)] });
 }

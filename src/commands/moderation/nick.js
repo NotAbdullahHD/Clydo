@@ -1,4 +1,5 @@
 import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
+import { palette } from '../../lib/theme.js';
 
 /** `,nick @user <name>` — omit the name to reset. */
 
@@ -6,7 +7,7 @@ export const name = 'nick';
 export const names = ['nickname'];
 
 export async function prefix(message, args) {
-  const err = (text) => message.reply({ embeds: [new EmbedBuilder().setColor(0xED4245).setDescription(text)] });
+  const err = (text) => message.reply({ embeds: [new EmbedBuilder().setColor(palette.bad).setDescription(text)] });
 
   if (!message.member.permissions.has(PermissionFlagsBits.ManageNicknames)) {
     return err('You need **Manage Nicknames** permission.');
@@ -25,7 +26,7 @@ export async function prefix(message, args) {
   return message.reply({
     embeds: [
       new EmbedBuilder()
-        .setColor(0x57F287)
+        .setColor(palette.good)
         .setDescription(`Changed **${target.user.username}**'s nickname.\n**Before:** ${old}\n**After:** ${newNick || target.user.username}`),
     ],
   });

@@ -7,8 +7,8 @@ import { palette } from '../../lib/theme.js';
  * labubu with the same embeds, button labels and wording.
  */
 
-const ok = (desc) => new EmbedBuilder().setColor(0x57F287).setDescription(desc);
-const fail = (desc) => new EmbedBuilder().setColor(0xED4245).setDescription(desc);
+const ok = (desc) => new EmbedBuilder().setColor(palette.good).setDescription(desc);
+const fail = (desc) => new EmbedBuilder().setColor(palette.bad).setDescription(desc);
 const info = (desc) => new EmbedBuilder().setColor(palette.panel).setDescription(desc);
 
 export const name = 'family';
@@ -63,7 +63,7 @@ export async function prefix(message, args) {
         await press.update({
           embeds: [
             new EmbedBuilder()
-              .setColor(0x57F287)
+              .setColor(palette.good)
               .setDescription(`💍 **${message.author.username}** and **${target.username}** are now married!`),
           ],
           components: [],
@@ -97,7 +97,7 @@ export async function prefix(message, args) {
     await message.reply({
       embeds: [
         new EmbedBuilder()
-          .setColor(0xED4245)
+          .setColor(palette.bad)
           .setAuthor({ name: message.author.username, iconURL: message.author.displayAvatarURL() })
           .setDescription(`💔 You divorced <@${partnerId}>.`),
       ],
@@ -185,11 +185,11 @@ export async function prefix(message, args) {
       embeds: [
         new EmbedBuilder()
           .setColor(palette.panel)
-          .setAuthor({ name: `${user.username}'s Family`, iconURL: user.displayAvatarURL() })
+          .setAuthor({ name: `${user.username}'s family`, iconURL: user.displayAvatarURL() })
           .addFields(
-            { name: '💍 Partner', value: partner, inline: true },
-            { name: '👤 Parent', value: parent, inline: true },
-            { name: '👶 Children', value: children, inline: false },
+            { name: 'partner', value: partner, inline: true },
+            { name: 'parent', value: parent, inline: true },
+            { name: 'children', value: children, inline: false },
           ),
       ],
     });
@@ -224,7 +224,7 @@ export async function prefix(message, args) {
     await message.reply({
       embeds: [
         new EmbedBuilder()
-          .setColor(0xED4245)
+          .setColor(palette.bad)
           .setAuthor({ name: message.author.username, iconURL: message.author.displayAvatarURL() })
           .setDescription(`🚪 **${target.username}** is no longer part of your family.`),
       ],
@@ -235,7 +235,7 @@ export async function prefix(message, args) {
 
   await message.reply({
     embeds: [
-      info('**Family Commands**\n`family marry @user` — propose\n`family divorce` — end marriage\n`family adopt @user` — adopt\n`family tree` — view family\n`family disown @user` — remove child'),
+      info('**family commands**\n`family marry @user` — propose\n`family divorce` — end marriage\n`family adopt @user` — adopt\n`family tree` — view family\n`family disown @user` — remove child'),
     ],
   });
 }

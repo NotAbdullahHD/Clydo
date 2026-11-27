@@ -1,4 +1,5 @@
 import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
+import { palette } from '../../lib/theme.js';
 
 /** `,timeout @user <10m|2h|1d> [reason]` — 5 seconds to 28 days. */
 
@@ -7,7 +8,7 @@ export const name = 'timeout';
 const units = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
 
 export async function prefix(message, args) {
-  const err = (text) => message.reply({ embeds: [new EmbedBuilder().setColor(0xED4245).setDescription(text)] });
+  const err = (text) => message.reply({ embeds: [new EmbedBuilder().setColor(palette.bad).setDescription(text)] });
 
   if (!message.member.permissions.has(PermissionFlagsBits.ModerateMembers)) {
     return err('You need **Moderate Members** permission.');
@@ -35,7 +36,7 @@ export async function prefix(message, args) {
   return message.reply({
     embeds: [
       new EmbedBuilder()
-        .setColor(0xFEE75C)
+        .setColor(palette.warn)
         .setDescription(`**${target.user.username}** timed out for **${durationStr}**.\n**Reason:** ${reason}`),
     ],
   });

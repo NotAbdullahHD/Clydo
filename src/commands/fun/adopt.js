@@ -4,8 +4,8 @@ import { palette } from '../../lib/theme.js';
 
 /** `,adopt` — the standalone version, which requires being married first. */
 
-const ok = (desc) => new EmbedBuilder().setColor(0x57F287).setDescription(desc);
-const fail = (desc) => new EmbedBuilder().setColor(0xED4245).setDescription(desc);
+const ok = (desc) => new EmbedBuilder().setColor(palette.good).setDescription(desc);
+const fail = (desc) => new EmbedBuilder().setColor(palette.bad).setDescription(desc);
 
 export const name = 'adopt';
 

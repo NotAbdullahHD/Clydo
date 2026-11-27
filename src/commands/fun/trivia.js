@@ -2,6 +2,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'disc
 import { emoji } from '../../lib/emoji.js';
 import { categories, questions } from '../../lib/trivia-questions.js';
 import { addPoint, board, total } from '../../lib/trivia.js';
+import { palette } from '../../lib/theme.js';
 
 /**
  * trivia, carried over from labubu: fifteen seconds, the same embed, ❓ and 📊
@@ -27,10 +28,10 @@ async function leaderboard(guild) {
   const count = await total(guild.id);
 
   return new EmbedBuilder()
-    .setTitle('🧠 Trivia Leaderboard')
+    .setTitle('trivia leaderboard')
     .setDescription(top.map((player, index) => `${index + 1}. ${player.username ?? player.userId} — **${player.score}** pts`).join('\n'))
-    .setColor(0x8d7bb4)
-    .setFooter({ text: `Page 1/${Math.max(1, Math.ceil(count / 10))}` });
+    .setColor(palette.accent)
+    .setFooter({ text: `page 1/${Math.max(1, Math.ceil(count / 10))}` });
 }
 
 export async function prefix(message, args) {
@@ -42,7 +43,7 @@ export async function prefix(message, args) {
   }
 
   let pool = questions;
-  let categoryLabel = 'All Categories';
+  let categoryLabel = 'all categories';
 
   if (args.length > 0) {
     const input = args.join(' ').toLowerCase();
@@ -57,10 +58,10 @@ export async function prefix(message, args) {
   const q = pool[Math.floor(Math.random() * pool.length)];
 
   const embed = new EmbedBuilder()
-    .setTitle('🧠 Trivia Time!')
+    .setTitle('trivia')
     .setDescription(`**${q.q}**\n\nType your answer in chat! You have **15 seconds**.`)
-    .setColor(0x8d7bb4)
-    .setFooter({ text: `${q.category} • ${categoryLabel !== q.category ? categoryLabel : 'All Categories'}` })
+    .setColor(palette.accent)
+    .setFooter({ text: `${q.category} • ${categoryLabel !== q.category ? categoryLabel : 'all categories'}` })
     .setTimestamp();
 
   const row = new ActionRowBuilder().addComponents(

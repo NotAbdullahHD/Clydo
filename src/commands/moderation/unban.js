@@ -1,11 +1,12 @@
 import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
+import { palette } from '../../lib/theme.js';
 
 /** `,unban <userId> [reason]` — a banned user cannot be mentioned, so take the id. */
 
 export const name = 'unban';
 
 export async function prefix(message, args) {
-  const err = (text) => message.reply({ embeds: [new EmbedBuilder().setColor(0xED4245).setDescription(text)] });
+  const err = (text) => message.reply({ embeds: [new EmbedBuilder().setColor(palette.bad).setDescription(text)] });
 
   if (!message.member.permissions.has(PermissionFlagsBits.BanMembers)) {
     return err(' You need **Ban Members** permission.');
@@ -24,7 +25,7 @@ export async function prefix(message, args) {
     return message.reply({
       embeds: [
         new EmbedBuilder()
-          .setColor(0x57F287)
+          .setColor(palette.good)
           .setDescription(`Unbanned user \`${userId}\`.\n**Reason:** ${reason}`),
       ],
     });

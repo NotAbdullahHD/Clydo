@@ -14,10 +14,10 @@ export async function prefix(message) {
   const children = data.children.length > 0 ? data.children.map((id) => `<@${id}>`).join(', ') : 'None';
 
   const embed = new EmbedBuilder()
-    .setTitle('🌳 Family Tree')
+    .setTitle('family tree')
     .setDescription(`**Partner:** ${partner}\n**Children:** ${children}`)
     .setColor(palette.recessed)
-    .setFooter({ text: 'Family System' });
+    .setFooter({ text: 'family system' });
 
   await message.reply({ embeds: [embed] });
 }
