@@ -1,5 +1,4 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
-import { block, entry, panel, row } from '../../lib/theme.js';
 
 /**
  * `,number-slider` — the 3×3 sliding puzzle.
@@ -56,12 +55,9 @@ export async function prefix(message) {
   const tiles = shuffled();
   let moves = 0;
 
-  const view = (note) => panel({
-    title: 'number-slider',
-    description: block(row('goal', 'order 1 – 8 around the empty space.'), entry(note?.label ?? 'moves', note?.value ?? String(moves))),
-  });
+  const view = (note) => `order 1 – 8 around the empty space · moves: **${moves}**${note?.value ? ` · ${note.value}` : ''}`;
 
-  const msg = await message.reply({ embeds: [view()], components: rows(tiles) });
+  const msg = await message.reply({ content: view(), components: rows(tiles) });
   const collector = msg.createMessageComponentCollector({ componentType: ComponentType.Button, time: 300_000 });
 
   collector.on('collect', async (press) => {
@@ -82,12 +78,12 @@ export async function prefix(message) {
     moves += 1;
 
     if (isSolved(tiles)) {
-      await press.update({ embeds: [view({ label: 'result', value: `**solved in ${moves} moves.**` })], components: rows(tiles, true) });
+      await press.update({ content: view({ value: `**solved in ${moves} moves.**` }), components: rows(tiles, true) });
       collector.stop('over');
       return;
     }
 
-    await press.update({ embeds: [view()], components: rows(tiles) });
+    await press.update({ content: view(), components: rows(tiles) });
   });
 
   collector.on('end', (_collected, reason) => {

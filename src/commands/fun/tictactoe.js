@@ -1,5 +1,5 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
-import { block, entry, panel, row } from '../../lib/theme.js';
+import { say } from '../../lib/line.js';
 
 /** `,tictactoe [@user]` — nine buttons, two players, the usual rules. */
 
@@ -28,10 +28,7 @@ export async function prefix(message) {
   const rival = message.mentions.users.first();
 
   if (!rival || rival.id === message.author.id || rival.bot) {
-    await message.reply({
-      embeds: [panel({ title: 'tictactoe', description: block(row('usage', '`,tictactoe @user`'), entry('teams', 'you are x, they are o.')) })],
-      allowedMentions: { parse: [] },
-    });
+    await message.reply(say('usage: `,tictactoe @user` — you are x, they are o.'));
     return;
   }
 
@@ -39,17 +36,10 @@ export async function prefix(message) {
   const players = { x: message.author, o: rival };
   let turn = 'x';
 
-  const view = (note) => panel({
-    title: 'tictactoe',
-    description: block(
-      row('x', message.author.username),
-      row('o', rival.username),
-      entry(note?.label ?? 'turn', note?.value ?? `${players[turn].username} (${turn})`),
-    ),
-  });
+  const view = (note) => `x: **${message.author.username}** · o: **${rival.username}** · ${note?.value ?? `turn: **${players[turn].username}** (${turn})`}`;
 
   const msg = await message.reply({
-    embeds: [view()],
+    content: view(),
     components: rows(board),
     allowedMentions: { parse: [] },
   });
@@ -76,7 +66,7 @@ export async function prefix(message) {
     if (winning !== undefined || full) {
       const name = winning !== undefined ? players[turn].username : null;
       await press.update({
-        embeds: [view({ label: 'result', value: name ? `**${name} wins.**` : '**draw.**' })],
+        content: view({ value: name ? `**${name} wins.**` : '**draw.**' }),
         components: rows(board, true),
       });
       collector.stop('over');
@@ -84,11 +74,11 @@ export async function prefix(message) {
     }
 
     turn = turn === 'x' ? 'o' : 'x';
-    await press.update({ embeds: [view()], components: rows(board) });
+    await press.update({ content: view(), components: rows(board) });
   });
 
   collector.on('end', (_collected, reason) => {
     if (reason === 'over') return;
-    msg.edit({ components: rows(board, true) }).catch(() => {});
+    msg.edit({ content: view({ value: 'round closed.' }), components: rows(board, true) }).catch(() => {});
   });
 }

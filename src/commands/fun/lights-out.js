@@ -1,5 +1,4 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
-import { block, entry, panel, row } from '../../lib/theme.js';
 
 /**
  * `,lights-out` — turn every light off.
@@ -48,15 +47,9 @@ export async function prefix(message) {
   const grid = fresh();
   let moves = 0;
 
-  const view = (note) => panel({
-    title: 'lights-out',
-    description: block(
-      row('goal', 'press the ● cells until everything is off.'),
-      entry(note?.label ?? 'moves', note?.value ?? String(moves)),
-    ),
-  });
+  const view = (note) => `press the ● cells until everything is off · moves: **${moves}**${note?.value ? ` · ${note.value}` : ''}`;
 
-  const msg = await message.reply({ embeds: [view()], components: rows(grid) });
+  const msg = await message.reply({ content: view(), components: rows(grid) });
   const collector = msg.createMessageComponentCollector({ componentType: ComponentType.Button, time: 300_000 });
 
   collector.on('collect', async (press) => {
@@ -70,12 +63,12 @@ export async function prefix(message) {
     moves += 1;
 
     if (done(grid)) {
-      await press.update({ embeds: [view({ label: 'result', value: `**cleared in ${moves} moves.**` })], components: rows(grid, true) });
+      await press.update({ content: view({ value: `**cleared in ${moves} moves.**` }), components: rows(grid, true) });
       collector.stop('over');
       return;
     }
 
-    await press.update({ embeds: [view()], components: rows(grid) });
+    await press.update({ content: view(), components: rows(grid) });
   });
 
   collector.on('end', (_collected, reason) => {

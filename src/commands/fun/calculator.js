@@ -1,4 +1,4 @@
-import { block, entry, panel, row } from '../../lib/theme.js';
+import { say } from '../../lib/line.js';
 
 /**
  * `,calc 2 + 2 * 3` — arithmetic, parsed.
@@ -6,6 +6,8 @@ import { block, entry, panel, row } from '../../lib/theme.js';
  * nothing is evaluated: a recursive descent parser walks the tokens itself, so a
  * message can never reach node's evaluator. powers, brackets, unary minus and the
  * four operators are the whole language.
+ *
+ * the answer is the expression and its result, on one line.
  */
 
 export const name = 'calculator';
@@ -102,18 +104,7 @@ export async function prefix(message, args) {
   const input = args.join(' ').trim();
 
   if (!input) {
-    await message.reply({
-      embeds: [
-        panel({
-          title: 'calculator',
-          description: block(
-            row('usage', '`,calc (12 + 8) * 3`'),
-            entry('supports', '`+` `-` `*` `/` `%` `^` and brackets.'),
-          ),
-        }),
-      ],
-      allowedMentions: { parse: [] },
-    });
+    await message.reply(say('usage: `,calc (12 + 8) * 3`'));
     return;
   }
 
@@ -122,27 +113,8 @@ export async function prefix(message, args) {
 
     if (!Number.isFinite(result)) throw new Error('not finite');
 
-    await message.reply({
-      embeds: [
-        panel({
-          title: 'calculator',
-          description: block(row('expression', `\`${input.slice(0, 200)}\``), entry('result', `**${tidy(result)}**`)),
-        }),
-      ],
-      allowedMentions: { parse: [] },
-    });
+    await message.reply(say(`\`${input.slice(0, 200)}\` = **${tidy(result)}**`));
   } catch {
-    await message.reply({
-      embeds: [
-        panel({
-          title: 'calculator',
-          description: block(
-            entry('result', "that is not something i can add up"),
-            row('usage', '`,calc 2 + 2 * 3`'),
-          ),
-        }),
-      ],
-      allowedMentions: { parse: [] },
-    });
+    await message.reply(say("that is not something i can add up"));
   }
 }

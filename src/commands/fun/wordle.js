@@ -1,4 +1,3 @@
-import { block, entry, panel, row } from '../../lib/theme.js';
 import { isWord, words } from '../../lib/words.js';
 
 /**
@@ -45,15 +44,9 @@ export async function prefix(message) {
   let tries = 0;
   let over = false;
 
-  const view = (note) => panel({
-    title: 'wordle',
-    description: block(
-      rows.length ? rows.join('\n') : row('grid', 'empty so far.'),
-      entry(note?.label ?? 'guesses left', note?.value ?? `${6 - tries}`),
-    ),
-  });
+  const view = (note) => [...(rows.length ? [rows.join('\n')] : []), note?.value ?? `**${6 - tries}** guesses left`].join('\n');
 
-  const game = await message.reply({ embeds: [view()] });
+  const game = await message.reply({ content: view() });
 
   const guesses = message.channel.createMessageCollector({
     filter: (candidate) => !candidate.author.bot && candidate.content.trim().length === 5,
@@ -76,22 +69,22 @@ export async function prefix(message) {
     if (guess === answer) {
       over = true;
       guesses.stop('won');
-      await game.edit({ embeds: [view({ label: 'result', value: `**${candidate.author.username} got it in ${tries}.**` })] });
+      await game.edit({ content: view({ value: `**${candidate.author.username} got it in ${tries}.**` }) });
       return;
     }
 
     if (tries >= 6) {
       over = true;
       guesses.stop('lost');
-      await game.edit({ embeds: [view({ label: 'result', value: `**out of guesses — it was \`${answer}\`.**` })] });
+      await game.edit({ content: view({ value: `**out of guesses — it was \`${answer}\`.**` }) });
       return;
     }
 
-    await game.edit({ embeds: [view()] });
+    await game.edit({ content: view() });
   });
 
   guesses.on('end', async (_collected, reason) => {
     if (reason === 'won' || reason === 'lost') return;
-    await game.edit({ embeds: [view({ label: 'result', value: `**time up — it was \`${answer}\`.**` })] }).catch(() => {});
+    await game.edit({ content: view({ value: `**time up — it was \`${answer}\`.**` }) }).catch(() => {});
   });
 }

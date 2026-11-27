@@ -1,5 +1,4 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
-import { block, entry, panel, row } from '../../lib/theme.js';
 
 /** `,rps` — three buttons, one round, no stakes. */
 
@@ -20,7 +19,7 @@ function buttons(disabled = false) {
 
 export async function prefix(message) {
   const msg = await message.reply({
-    embeds: [panel({ title: 'rps', description: block(row('pick', 'rock, paper or scissors.'), entry('time', 'twenty seconds.')) })],
+    content: 'pick one — twenty seconds.',
     components: [buttons()],
   });
 
@@ -40,16 +39,7 @@ export async function prefix(message) {
       : beats[mine] === theirs ? 'you win.' : 'i win.';
 
     await press.update({
-      embeds: [
-        panel({
-          title: 'rps',
-          description: block(
-            row(message.author.username, mine),
-            row('slink', theirs),
-            entry('result', `**${verdict}**`),
-          ),
-        }),
-      ],
+      content: `**${message.author.username}**: ${mine} · **slink**: ${theirs} · ${verdict}`,
       components: [buttons(true)],
     });
 
@@ -58,6 +48,6 @@ export async function prefix(message) {
 
   collector.on('end', (_collected, reason) => {
     if (reason === 'played') return;
-    msg.edit({ components: [buttons(true)] }).catch(() => {});
+    msg.edit({ content: 'rps — no pick, no round.', components: [buttons(true)] }).catch(() => {});
   });
 }

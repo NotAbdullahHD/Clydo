@@ -1,5 +1,5 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
-import { block, entry, panel, row } from '../../lib/theme.js';
+import { say } from '../../lib/line.js';
 
 /** `,connectfour [@user]` — seven columns, six rows, gravity. */
 
@@ -60,10 +60,7 @@ export async function prefix(message) {
   const rival = message.mentions.users.first();
 
   if (!rival || rival.id === message.author.id || rival.bot) {
-    await message.reply({
-      embeds: [panel({ title: 'connectfour', description: block(row('usage', '`,connectfour @user`'), entry('discs', 'you are red, they are yellow.')) })],
-      allowedMentions: { parse: [] },
-    });
+    await message.reply(say('usage: `,connectfour @user` — you are red, they are yellow.'));
     return;
   }
 
@@ -71,17 +68,12 @@ export async function prefix(message) {
   const players = { a: message.author, b: rival };
   let turn = 'a';
 
-  const view = (note) => panel({
-    title: 'connectfour',
-    description: block(
-      boardText(board),
-      row('red', message.author.username),
-      row('yellow', rival.username),
-      entry(note?.label ?? 'turn', note?.value ?? `${players[turn].username} (${turn === 'a' ? 'red' : 'yellow'})`),
-    ),
-  });
+  const view = (note) => [
+    boardText(board),
+    `red: **${message.author.username}** · yellow: **${rival.username}** · ${note?.value ?? `turn: **${players[turn].username}**`}`,
+  ].join('\n');
 
-  const msg = await message.reply({ embeds: [view()], components: [columns(board)], allowedMentions: { parse: [] } });
+  const msg = await message.reply({ content: view(), components: [columns(board)], allowedMentions: { parse: [] } });
   const collector = msg.createMessageComponentCollector({ componentType: ComponentType.Button, time: 180_000 });
 
   collector.on('collect', async (press) => {
@@ -100,7 +92,7 @@ export async function prefix(message) {
 
     if (wins(board, rowIndex, column)) {
       await press.update({
-        embeds: [view({ label: 'result', value: `**${players[turn].username} wins.**` })],
+        content: view({ value: `**${players[turn].username} wins.**` }),
         components: [columns(board, true)],
       });
       collector.stop('over');
@@ -108,17 +100,17 @@ export async function prefix(message) {
     }
 
     if (board[0].every(Boolean)) {
-      await press.update({ embeds: [view({ label: 'result', value: '**draw.**' })], components: [columns(board, true)] });
+      await press.update({ content: view({ value: '**draw.**' }), components: [columns(board, true)] });
       collector.stop('over');
       return;
     }
 
     turn = turn === 'a' ? 'b' : 'a';
-    await press.update({ embeds: [view()], components: [columns(board)] });
+    await press.update({ content: view(), components: [columns(board)] });
   });
 
   collector.on('end', (_collected, reason) => {
     if (reason === 'over') return;
-    msg.edit({ components: [columns(board, true)] }).catch(() => {});
+    msg.edit({ content: 'connectfour — round closed.', components: [columns(board, true)] }).catch(() => {});
   });
 }

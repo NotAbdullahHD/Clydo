@@ -1,4 +1,4 @@
-import { block, entry, panel, row } from '../../lib/theme.js';
+import { say } from '../../lib/line.js';
 
 /**
  * `,choose pizza | sushi` — picks one of the options.
@@ -24,26 +24,11 @@ export async function prefix(message, args) {
   const options = optionsOf(args);
 
   if (options.length < 2) {
-    await message.reply({
-      embeds: [
-        panel({
-          title: 'choose',
-          description: block(
-            row('usage', '`,choose pizza | sushi | tacos`'),
-            row('short', '`,choose pizza sushi`'),
-            entry('note', 'two options or more.'),
-          ),
-        }),
-      ],
-      allowedMentions: { parse: [] },
-    });
+    await message.reply(say('give me two or more: `,choose pizza | sushi`'));
     return;
   }
 
   const picked = options[Math.floor(Math.random() * options.length)];
 
-  await message.reply({
-    embeds: [panel({ title: 'choose', description: entry('picked', `**${picked}**`) })],
-    allowedMentions: { parse: [] },
-  });
+  await message.reply(say(`**${picked}**`));
 }

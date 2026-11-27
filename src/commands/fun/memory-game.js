@@ -1,5 +1,4 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
-import { block, entry, panel, row } from '../../lib/theme.js';
 
 /** `,memory-game` — sixteen cards, eight pairs, and your memory on the spot. */
 
@@ -35,12 +34,9 @@ export async function prefix(message) {
   const state = { cards: shuffle([...faces, ...faces]), open: [], matched: [] };
   let moves = 0;
 
-  const view = (note) => panel({
-    title: 'memory-game',
-    description: block(row('goal', 'find all eight pairs.'), entry(note?.label ?? 'moves', note?.value ?? String(moves))),
-  });
+  const view = (note) => `find all eight pairs · moves: **${moves}** · pairs: **${state.matched.length / 2}/8**${note?.value ? ` · ${note.value}` : ''}`;
 
-  const msg = await message.reply({ embeds: [view()], components: rows(state) });
+  const msg = await message.reply({ content: view(), components: rows(state) });
   const collector = msg.createMessageComponentCollector({ componentType: ComponentType.Button, time: 300_000 });
 
   collector.on('collect', async (press) => {
@@ -59,7 +55,7 @@ export async function prefix(message) {
     state.open.push(index);
 
     if (state.open.length < 2) {
-      await press.update({ embeds: [view()], components: rows(state) });
+      await press.update({ content: view(), components: rows(state) });
       return;
     }
 
@@ -72,19 +68,19 @@ export async function prefix(message) {
       moves += 1;
 
       if (state.matched.length === state.cards.length) {
-        await press.update({ embeds: [view({ label: 'result', value: `**cleared in ${moves} moves.**` })], components: rows(state, true) });
+        await press.update({ content: view({ value: `**cleared in ${moves} moves.**` }), components: rows(state, true) });
         collector.stop('over');
         return;
       }
 
-      await press.update({ embeds: [view({ label: 'last pair', value: `${state.cards[first]} matched.` })], components: rows(state) });
+      await press.update({ content: view({ value: `${state.cards[first]} matched.` }), components: rows(state) });
       return;
     }
 
     moves += 1;
     state.open = [];
 
-    await press.update({ embeds: [view({ label: 'last pair', value: 'no match.' })], components: rows(state) });
+    await press.update({ content: view({ value: 'no match.' }), components: rows(state) });
   });
 
   collector.on('end', (_collected, reason) => {

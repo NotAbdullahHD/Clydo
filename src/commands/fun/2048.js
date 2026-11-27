@@ -1,5 +1,4 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
-import { block, entry, panel, row } from '../../lib/theme.js';
 
 /** `,2048` — four arrows, one grid, the same game you lose on the tram. */
 
@@ -75,12 +74,9 @@ export async function prefix(message) {
   let board = place(place(blank()));
   let score = 0;
 
-  const view = (note) => panel({
-    title: '2048',
-    description: block(`\`\`\`\n${render(board)}\n\`\`\``, entry(note?.label ?? 'score', note?.value ?? String(score))),
-  });
+  const view = (note) => `\`\`\`\n${render(board)}\n\`\`\`\nscore: **${score}**${note?.value ? ` · ${note.value}` : ''}`;
 
-  const msg = await message.reply({ embeds: [view()], components: [arrows()] });
+  const msg = await message.reply({ content: view(), components: [arrows()] });
   const collector = msg.createMessageComponentCollector({ componentType: ComponentType.Button, time: 300_000 });
 
   collector.on('collect', async (press) => {
@@ -103,13 +99,13 @@ export async function prefix(message) {
     const won = board.flat().includes(2048);
 
     if (stuck) {
-      await press.update({ embeds: [view({ label: 'result', value: `**no moves left — score ${score}.**` })], components: [arrows(true)] });
+      await press.update({ content: view({ value: '**no moves left.**' }), components: [arrows(true)] });
       collector.stop('over');
       return;
     }
 
     await press.update({
-      embeds: [view(won ? { label: 'result', value: `**2048 reached — score ${score}.**` } : undefined)],
+      content: view(won ? { value: '**2048 reached.**' } : undefined),
       components: [arrows()],
     });
   });

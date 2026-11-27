@@ -1,5 +1,4 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
-import { block, entry, panel, row } from '../../lib/theme.js';
 
 /** `,deathmatch [@user]` — two health bars, three moves, no strategy required. */
 
@@ -24,16 +23,9 @@ export async function prefix(message) {
   const them = { name: rival.username, hp: 100 };
   let turn = 0;
 
-  const view = (note) => panel({
-    title: 'deathmatch',
-    description: block(
-      row(me.name, hp(me.hp)),
-      row(them.name, hp(them.hp)),
-      entry(note?.label ?? 'turn', note?.value ?? `${turn + 1}`),
-    ),
-  });
+  const view = (note) => `${me.name}: ${hp(me.hp)}\n${them.name}: ${hp(them.hp)}${note?.value ? `\n${note.value}` : ''}`;
 
-  const msg = await message.reply({ embeds: [view()], components: [moves()], allowedMentions: { parse: [] } });
+  const msg = await message.reply({ content: view(), components: [moves()], allowedMentions: { parse: [] } });
   const collector = msg.createMessageComponentCollector({ componentType: ComponentType.Button, time: 120_000 });
 
   collector.on('collect', async (press) => {
@@ -64,7 +56,7 @@ export async function prefix(message) {
     }
 
     if (them.hp <= 0) {
-      await press.update({ embeds: [view({ label: 'result', value: `**${me.name} wins.**` })], components: [moves()] });
+      await press.update({ content: view({ value: `**${me.name} wins.**` }), components: [moves()] });
       collector.stop('over');
       return;
     }
@@ -74,13 +66,13 @@ export async function prefix(message) {
     lines.push(`${them.name} answers for **${damage}**.`);
 
     if (me.hp <= 0) {
-      await press.update({ embeds: [view({ label: 'result', value: `**${them.name} wins.**` })], components: [moves()] });
+      await press.update({ content: view({ value: `**${them.name} wins.**` }), components: [moves()] });
       collector.stop('over');
       return;
     }
 
     turn += 1;
-    await press.update({ embeds: [view({ label: 'last exchange', value: lines.join(' ') })], components: [moves()] });
+    await press.update({ content: view({ value: lines.join(' ') }), components: [moves()] });
   });
 
   collector.on('end', (_collected, reason) => {

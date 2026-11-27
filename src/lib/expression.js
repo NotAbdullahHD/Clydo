@@ -1,4 +1,5 @@
-import { panel } from './theme.js';
+import { EmbedBuilder } from 'discord.js';
+import { palette } from './theme.js';
 
 /**
  * gif expressions — one api, one fallback list per action, one reply shape.
@@ -137,8 +138,10 @@ export async function expression(message, action) {
       ? `${message.author.username} ${meta.verb} themselves`
       : `${message.author.username} ${meta.verb} ${target.username}`;
 
-  const embed = panel({ description: line });
-  if (url) embed.setImage(url);
-
-  await message.reply({ embeds: [embed], allowedMentions: { parse: [] } });
+  /* one line of chat; the embed exists only to carry the picture. */
+  await message.reply({
+    content: line,
+    embeds: url ? [new EmbedBuilder().setColor(palette.panel).setImage(url)] : [],
+    allowedMentions: { parse: [] },
+  });
 }
