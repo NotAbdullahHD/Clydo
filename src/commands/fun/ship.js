@@ -9,6 +9,7 @@ import { block, marks, panel } from '../../lib/theme.js';
 // nothing. a joke that rerolls every time is just noise.
 
 export const name = 'ship';
+export const names = ['shipp', 'shipping'];
 
 const bands = [
   [95, 'these two are basically a perfect match.'],

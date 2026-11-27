@@ -21,6 +21,16 @@ const actions = Object.freeze({
   pat: { verb: 'pats', target: true },
   kiss: { verb: 'kisses', target: true },
   highfive: { verb: 'high-fives', target: true },
+  tickle: { verb: 'tickles', target: true },
+  lick: { verb: 'licks', target: true },
+  punch: { verb: 'punches', target: true },
+  cuddle: { verb: 'cuddles', target: true },
+  feed: { verb: 'feeds', target: true },
+  poke: { verb: 'pokes', target: true },
+  bully: { verb: 'bullies', target: true },
+  kill: { verb: 'kills', target: true, api: false },
+  sleep: { verb: 'falls asleep', api: false },
+  yawn: { verb: 'yawns', api: false },
 });
 
 export const names = Object.keys(actions);
@@ -67,11 +77,19 @@ const fallbacks = Object.freeze({
 /** the last url per action, so the same gif does not land twice in a row. */
 const recent = new Map();
 
+/**
+ * actions nekos.best answered 404 for. asking again on every use would log the
+ * same warning forever, so one miss retires the action for this process and the
+ * command falls back to its own line.
+ */
+const dead = new Set();
+
 const pick = (list) => list[Math.floor(Math.random() * list.length)] ?? null;
 
 /** one gif url for an action, from the api when it answers, otherwise local. */
 export async function fetchGif(action) {
-  if (!actions[action]) return null;
+  if (!actions[action] || actions[action].api === false) return null;
+  if (dead.has(action)) return pick(fallbacks[action] ?? []);
 
   try {
     // no custom user-agent: nekos.best sits behind cloudflare and answers a
@@ -80,7 +98,10 @@ export async function fetchGif(action) {
       signal: AbortSignal.timeout(timeout),
     });
 
-    if (!response.ok) throw new Error(`nekos.best ${response.status}`);
+    if (!response.ok) {
+      if (response.status === 404) dead.add(action);
+      throw new Error(`nekos.best ${response.status}`);
+    }
 
     const body = await response.json();
     const urls = (body?.results ?? [])
