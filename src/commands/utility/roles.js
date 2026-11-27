@@ -83,7 +83,7 @@ async function status(message) {
 
   if (state.reactions.length) {
     box.addTextDisplayComponents(listing(state.reactions.map(
-      (entry) => `\`›\` ${entry.label ?? entry.emoji}  —  <@&${entry.roleId}>`,
+      (entry) => `${entry.label ?? entry.emoji}  ·  <@&${entry.roleId}>`,
     )));
   } else {
     box.addTextDisplayComponents(quiet('no reaction roles yet.'));

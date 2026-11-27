@@ -59,7 +59,7 @@ export async function prefix(message, args) {
       title: 'aliases',
       description: rows.length
         ? rows.sort(([left], [right]) => left.localeCompare(right))
-          .map(([short, target]) => `\`›\` \`${short}\`  —  \`${target}\``)
+          .map(([short, target]) => `\`${short}\`  ·  \`${target}\``)
           .join('\n')
         : 'this server has no aliases yet.',
       footer: `${rows.length}/${limit} · ,alias add <short> <command>`,

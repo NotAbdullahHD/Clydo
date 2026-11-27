@@ -309,7 +309,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
   if (!command || typeof command.execute !== 'function') {
     await interaction
       .reply({
-        embeds: [panel({ title: 'unknown', description: '`›` that command is gone. run /help.' })],
+        embeds: [panel({ title: 'unknown', description: 'that command is gone. run /help.' })],
         flags: MessageFlags.Ephemeral,
       })
       .catch(() => {});

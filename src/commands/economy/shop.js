@@ -13,7 +13,7 @@ export async function prefix(message) {
   await message.reply({
     embeds: [panel({
       title: 'shop',
-      description: items.map((item) => `\`›\` **${item.name}**  —  ${money(item.price)} ${coin}\n-# ${item.id} · ${item.blurb}`).join('\n'),
+      description: items.map((item) => `**${item.name}**  ·  ${money(item.price)} ${coin}\n-# ${item.id} · ${item.blurb}`).join('\n'),
       footer: ',buy <item> — everything here is cosmetic',
     })],
     allowedMentions: { parse: [] },

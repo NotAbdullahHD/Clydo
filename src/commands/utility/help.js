@@ -59,7 +59,7 @@ export function build(client, selected = home, look = null, guildId = null) {
   if (at) {
     box.addTextDisplayComponents(listing([...modules.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
-      .map(([module, names]) => `\`›\` **${module}**  —  ${names.length} command${names.length === 1 ? '' : 's'}`)));
+      .map(([module, names]) => `**${module}**  ·  ${names.length} command${names.length === 1 ? '' : 's'}`)));
   } else {
     // a module is a menu, not a manual: names only, one wrapped line of them.
     box.addTextDisplayComponents(listing([list.map((name) => `\`${name}\``).join('  ')]));

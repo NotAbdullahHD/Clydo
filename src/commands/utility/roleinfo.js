@@ -1,6 +1,6 @@
-import { block, panel, section } from '../../lib/theme.js';
 import { say } from '../../lib/line.js';
 import { stamp } from '../../lib/time.js';
+import { card } from '../../lib/view.js';
 
 /** `,roleinfo <@role|name|id>` — what a role is and who has it. */
 
@@ -19,24 +19,27 @@ export async function prefix(message, args) {
     return;
   }
 
-  await message.reply({
-    embeds: [
-      panel({
-        title: 'roleinfo',
-        description: section({
-          heading: role.name,
-          rows: [
-            ['id', role.id],
-            ['colour', colour(role)],
-            ['members', String(role.members.size)],
-            ['position', String(role.position)],
-            ['hoisted', role.hoist ? 'yes' : 'no'],
-            ['mentionable', role.mentionable ? 'yes' : 'no'],
-            ['created', stamp(role.createdTimestamp)],
-            ['permissions', String(role.permissions.toArray().length)],
-          ],
-        }),
-      }),
+  await message.reply(card({
+    title: role.name,
+    note: `${role.members.size} member${role.members.size === 1 ? '' : 's'} · position ${role.position}`,
+    groups: [
+      {
+        label: 'role',
+        rows: [
+          ['id', role.id],
+          ['colour', colour(role)],
+          ['created', stamp(role.createdTimestamp)],
+        ],
+      },
+      {
+        label: 'flags',
+        rows: [
+          ['hoisted', role.hoist ? 'yes' : 'no'],
+          ['mentionable', role.mentionable ? 'yes' : 'no'],
+          ['permissions', String(role.permissions.toArray().length)],
+        ],
+      },
     ],
-  });
+    footer: 'roleinfo',
+  }));
 }

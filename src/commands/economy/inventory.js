@@ -15,7 +15,7 @@ export async function prefix(message) {
 
   const lines = Object.entries(record.inventory)
     .filter(([, count]) => count > 0)
-    .map(([id, count]) => `\`›\` ${find(id)?.name ?? id}  —  **x${count}**`);
+    .map(([id, count]) => `${find(id)?.name ?? id}  ·  **x${count}**`);
 
   const pages = [];
 

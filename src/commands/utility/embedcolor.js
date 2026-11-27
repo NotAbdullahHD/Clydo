@@ -25,11 +25,11 @@ export async function prefix(message, args) {
         color: shown,
         title: 'embedcolor',
         description: [
-          `\`›\` yours  •  ${mine ?? 'avatar'}`,
-          `\`›\` server  •  ${guild ?? 'discord grey'}`,
-          `\`›\` in use  •  \`#${number(shown).toString(16).padStart(6, '0')}\``,
+          `yours  ·  ${mine ?? 'avatar'}`,
+          `server  ·  ${guild ?? 'discord grey'}`,
+          `in use  ·  \`#${number(shown).toString(16).padStart(6, '0')}\``,
         ].join('\n'),
-        footer: { text: '`›`,embedcolor #8d7bb4  ·  ,embedcolor avatar  ·  ,embedcolor server #2b2d31`' },
+        footer: { text: ',embedcolor #8d7bb4  ·  ,embedcolor avatar  ·  ,embedcolor server #2b2d31`' },
       }],
     });
     return;

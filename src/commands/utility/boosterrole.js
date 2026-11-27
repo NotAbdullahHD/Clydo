@@ -78,9 +78,9 @@ export async function prefix(message, args) {
       color: palette.panel,
       title: 'booster role',
       description: [
-        `\`›\` yours  •  ${id ? `<@&${id}>` : 'none yet'}`,
-        '`›` create  •  `,boosterrole create [name]`',
-        '`›` edit  •  `,boosterrole color #hex` · `name` · `icon`',
+        `yours  ·  ${id ? `<@&${id}>` : 'none yet'}`,
+        'create  ·  `,boosterrole create [name]`',
+        'edit  ·  `,boosterrole color #hex` · `name` · `icon`',
       ].join('\n'),
       footer: { text: 'boosters only' },
     }],

@@ -36,7 +36,7 @@ export async function prefix(message, args) {
   await member.user.send({
     embeds: [panel({
       title: 'banned',
-      description: `**${message.guild.name}**\n\`›\` reason  —  ${reason}`,
+      description: `**${message.guild.name}**\nreason  ·  ${reason}`,
       accent: palette.bad,
     })],
   }).catch(() => {});

@@ -51,9 +51,9 @@ export async function prefix(message, args) {
       title: 'voicemaster',
       accent: palette.panel,
       description: [
-        `\`›\` hub  •  ${state.hubId ? `<#${state.hubId}>` : 'not set'}`,
-        `\`›\` text  •  ${state.textId ? `<#${state.textId}>` : 'none'}`,
-        `\`›\` category  •  ${state.categoryId ? `<#${state.categoryId}>` : 'none'}`,
+        `hub  ·  ${state.hubId ? `<#${state.hubId}>` : 'not set'}`,
+        `text  ·  ${state.textId ? `<#${state.textId}>` : 'none'}`,
+        `category  ·  ${state.categoryId ? `<#${state.categoryId}>` : 'none'}`,
       ].join('\n'),
       footer: '`,voicemaster setup` builds everything  ·  `,voicemaster off` removes it',
     })],

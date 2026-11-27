@@ -54,7 +54,7 @@ export async function prefix(message, args) {
     embeds: [panel({
       title: 'fake permissions',
       description: rows.length
-        ? rows.map(([roleId, list]) => `\`›\` <@&${roleId}>  —  ${list.join(', ')}`).join('\n')
+        ? rows.map(([roleId, list]) => `<@&${roleId}>  ·  ${list.join(', ')}`).join('\n')
         : 'nothing granted yet.',
       footer: `abilities: ${catalogue()}`,
     })],

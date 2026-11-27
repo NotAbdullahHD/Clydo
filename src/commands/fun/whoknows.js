@@ -86,7 +86,7 @@ export async function prefix(message, args) {
   });
   box.addSeparatorComponents(rule());
   box.addTextDisplayComponents(listing(ranked.map((row, index) => (
-    `${glyphs.medals[index] ?? '`›`'} <@${row.userId}>  —  **${row.plays.toLocaleString('en-US')}** plays`
+    `${glyphs.medals[index] ?? ''} <@${row.userId}>  ·  **${row.plays.toLocaleString('en-US')}** plays`
   ))));
   box.addTextDisplayComponents(quiet([
     `${plays.toLocaleString('en-US')} plays across ${ranked.length}`,

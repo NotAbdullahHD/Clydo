@@ -47,8 +47,8 @@ export async function prefix(message, args) {
       embeds: [panel({
         title: 'jail',
         description: [
-          `\`›\` role  •  ${state.roleId ? `<@&${state.roleId}>` : 'not set — `,jail setup @role`'}`,
-          `\`›\` release  •  \`,unjail @user\``,
+          `role  ·  ${state.roleId ? `<@&${state.roleId}>` : 'not set — `,jail setup @role`'}`,
+          `release  ·  \`,unjail @user\``,
         ].join('\n'),
         footer: 'every role is stored and handed back',
       })],

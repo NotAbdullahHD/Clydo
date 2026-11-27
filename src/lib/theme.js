@@ -8,8 +8,8 @@ import { EmbedBuilder } from 'discord.js';
  * a glyph or a separator in a command file.
  *
  * one shape for every reply:
- *   title        the command name, lower-case
- *   description  group headings (`›`) with data lines (`•`) beneath them
+ *   title        the command name, lower-case, rendered as a `##` heading
+ *   description  `###` group headings with `label  ·  value` rows beneath them
  *   footer       a short closing line
  */
 
@@ -54,20 +54,20 @@ export const glyphs = Object.freeze({
 /** strict lower-case. */
 export const lower = (value) => String(value ?? '').toLowerCase();
 
-/** `› label  •  value` — a single data point. */
+/**
+ * `label  ·  value` — one row.
+ *
+ * the bullet and the arrow are gone: a row is a label, a dot and the value, so a
+ * card of ten rows reads as a table instead of a list of quotes. it is the shape
+ * current bots use, and it survives being pasted anywhere.
+ */
 export function datapoint(label, value) {
-  return `\`${marks.accent}\` ${lower(label)}  ${marks.dot}  ${value}`;
+  return `${lower(label)}  ·  ${value}`;
 }
 
-/** `› label  —  value` — a single list row. */
-export function row(label, value) {
-  return `\`${marks.accent}\` ${lower(label)}  ${marks.dash}  ${value}`;
-}
-
-/** `• label  —  value` — a data line under a group heading. */
-export function entry(label, value) {
-  return `\`${marks.dot}\` ${lower(label)}  ${marks.dash}  ${value}`;
-}
+/** the same row, under any of its old names. */
+export const row = datapoint;
+export const entry = datapoint;
 
 /** join lines without trailing whitespace noise. */
 export const block = (...lines) => lines.flat().filter(Boolean).join('\n');
@@ -75,7 +75,7 @@ export const block = (...lines) => lines.flat().filter(Boolean).join('\n');
 /** a group heading with its data lines beneath it. */
 export function section({ heading, rows = [] }) {
   const lines = rows.filter(Boolean).map(([label, value]) => entry(label, value));
-  if (heading) lines.unshift(`\`${marks.accent}\` ${lower(heading)}`);
+  if (heading) lines.unshift(`### ${lower(heading)}`);
   return lines.join('\n');
 }
 
@@ -106,24 +106,23 @@ export function since(date, now = Date.now()) {
 
 /**
  * build a slink embed.
- * titles, field names and footers are lower-cased automatically.
+ *
+ * the title is now a `##` heading inside the body rather than an embed title:
+ * discord renders it as a real heading, which is the whole difference between a
+ * card that looks current and one that looks like 2020. fields are folded into
+ * the body for the same reason — a box inside a box was never the point.
+ * titles, labels and footers are still lower-cased automatically.
  */
 export function panel({ title, description, fields = [], footer, accent = null } = {}) {
   const embed = new EmbedBuilder().setColor(accent ?? palette.panel);
 
-  if (title) embed.setTitle(lower(title));
-  if (description) embed.setDescription(description);
+  const body = [
+    title ? `## ${lower(title)}` : null,
+    description,
+    ...fields.map((field) => `**${lower(field.name)}**\n${field.value}`),
+  ].filter(Boolean).join('\n\n');
 
-  if (fields.length > 0) {
-    embed.addFields(
-      fields.map((field) => ({
-        name: lower(field.name),
-        value: field.value,
-        inline: Boolean(field.inline),
-      })),
-    );
-  }
-
+  if (body) embed.setDescription(body);
   if (footer) embed.setFooter({ text: lower(footer) });
 
   return embed;

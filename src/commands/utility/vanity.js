@@ -79,9 +79,9 @@ export async function prefix(message, args) {
     embeds: [panel({
       title: 'vanity',
       description: [
-        `\`›\` watching  •  ${state.needle ?? 'not set'}`,
-        `\`›\` role  •  ${state.roleId ? `<@&${state.roleId}>` : 'none'}`,
-        `\`›\` thanks  •  ${state.channelId ? `<#${state.channelId}>` : 'off'}`,
+        `watching  ·  ${state.needle ?? 'not set'}`,
+        `role  ·  ${state.roleId ? `<@&${state.roleId}>` : 'none'}`,
+        `thanks  ·  ${state.channelId ? `<#${state.channelId}>` : 'off'}`,
       ].join('\n'),
       footer: '`,vanity set /clydo @role`  ·  `,vanity check @user`  ·  `,vanity off`',
       accent: palette.panel,

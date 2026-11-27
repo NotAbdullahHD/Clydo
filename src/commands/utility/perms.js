@@ -1,5 +1,5 @@
-import { panel, section } from '../../lib/theme.js';
 import { say } from '../../lib/line.js';
+import { card } from '../../lib/view.js';
 
 /** `,perms check [#channel]` — what the bot can and cannot do here. */
 
@@ -24,20 +24,19 @@ export async function prefix(message, args) {
   const channel = message.mentions.channels.first() ?? message.channel;
   const me = channel.guild.members.me ?? await channel.guild.members.fetchMe();
   const permissions = channel.permissionsFor(me);
-
   const missing = Object.keys(wanted).filter((flag) => !permissions?.has(flag));
 
-  await message.reply({
-    embeds: [
-      panel({
-        title: 'perms',
-        description: section({
-          heading: `#${channel.name}`,
-          rows: missing.length
-            ? missing.map((flag) => ['missing', wanted[flag]])
-            : [['missing', 'nothing — every check passes.']],
-        }),
-      }),
+  await message.reply(card({
+    title: 'perms',
+    note: `#${channel.name}`,
+    groups: [
+      {
+        label: 'missing',
+        rows: missing.length
+          ? missing.map((flag) => [wanted[flag], 'no'])
+          : [['nothing', 'every check passes.']],
+      },
     ],
-  });
+    footer: 'perms check',
+  }));
 }

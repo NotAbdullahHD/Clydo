@@ -50,7 +50,7 @@ export async function prefix(message, args) {
     embeds: [panel({
       title: 'triggers',
       description: rows.length
-        ? rows.map((row) => `\`›\` **${row.trigger}**  —  ${row.react ? row.react : ''}${row.reply ? ` \`${row.reply}\`` : ''}`.trim()).join('\n')
+        ? rows.map((row) => `**${row.trigger}**  ·  ${row.react ? row.react : ''}${row.reply ? ` \`${row.reply}\`` : ''}`.trim()).join('\n')
         : 'nothing armed yet.',
       footer: rows.length ? `${rows.length} armed · {user} becomes the speaker` : ',autoresponder add hello hi {user}',
     })],

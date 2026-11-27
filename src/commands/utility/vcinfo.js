@@ -1,5 +1,5 @@
-import { panel, section } from '../../lib/theme.js';
 import { say } from '../../lib/line.js';
+import { card } from '../../lib/view.js';
 
 /** `,vcinfo [#channel]` — who is sitting in voice right now. */
 
@@ -16,19 +16,23 @@ export async function prefix(message, args) {
 
   const members = [...channel.members.values()];
 
-  await message.reply({
-    embeds: [
-      panel({
-        title: 'vcinfo',
-        description: section({
-          heading: channel.name,
-          rows: [
-            ['members', members.length ? members.map((member) => member.user.username).join(', ') : 'empty'],
-            ['bitrate', `${Math.round((channel.bitrate ?? 0) / 1000)} kbps`],
-            ['limit', channel.userLimit ? String(channel.userLimit) : 'unlimited'],
-          ],
-        }),
-      }),
+  await message.reply(card({
+    title: channel.name,
+    note: `${members.length} in voice`,
+    groups: [
+      {
+        label: 'occupants',
+        rows: members.length
+          ? members.map((member) => [member.user.username, member.user.bot ? 'bot' : 'human'])
+          : [['empty', 'nobody is in here.']],
+      },
+      {
+        label: 'channel',
+        rows: [
+          ['bitrate', `${Math.round((channel.bitrate ?? 0) / 1000)} kbps`],
+          ['limit', channel.userLimit ? String(channel.userLimit) : 'unlimited'],
+        ],
+      },
     ],
-  });
+  }));
 }

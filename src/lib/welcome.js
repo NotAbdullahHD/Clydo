@@ -243,9 +243,9 @@ export async function manage(message, args, kind) {
     embeds: [panel({
       title: look.text === 'goodbye' ? 'leave' : look.text,
       description: [
-        `\`›\` channels  •  ${current.channels.length ? current.channels.map((entry) => `<#${entry.channelId}>`).join(' ') : 'none'}`,
-        `\`›\` message  •  ${current.scripts?.[kind] ? 'script' : 'plain'}`,
-        `\`›\` script  •  ${(current.scripts?.[kind] ?? current.texts[look.text]).slice(0, 120)}`,
+        `channels  ·  ${current.channels.length ? current.channels.map((entry) => `<#${entry.channelId}>`).join(' ') : 'none'}`,
+        `message  ·  ${current.scripts?.[kind] ? 'script' : 'plain'}`,
+        `script  ·  ${(current.scripts?.[kind] ?? current.texts[look.text]).slice(0, 120)}`,
       ].join('\n'),
       footer: `\`,${kind === 'join' ? 'welcome' : kind} #channel\`  ·  \`,${kind === 'join' ? 'welcome' : kind} text <script>\`  ·  test`,
     })],

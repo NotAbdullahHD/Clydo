@@ -125,7 +125,7 @@ export async function prefix(message, args) {
       panel({
         title: 'crypto',
         description: sections(...groups),
-        footer: `usd spot  •  ${stamp} utc`,
+        footer: `usd spot  ·  ${stamp} utc`,
       }),
     ],
   });
