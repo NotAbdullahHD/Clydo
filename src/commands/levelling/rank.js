@@ -4,18 +4,17 @@ import { profile, rewards } from '../../lib/levelling.js';
 import { palette, panel } from '../../lib/theme.js';
 
 /**
- * `,rank` — slink's own take on the level card.
+ * `,rank` — three lines and the bar.
  *
- * the reference bot puts four lines of plain text beside a bar. this keeps the
- * bar but frames it the way every other slink card is framed: a `##` heading, a
- * quiet line of numbers under it, then the one thing a level card is for — how
- * far the next level is. the share of the server is ours; nobody else prints it.
+ * the card used to carry a heading and a stats line and a percentage line and a
+ * role line, which is more than anyone reads at a glance. now it is the numbers
+ * that change, the distance to the next level, and the one picture.
  */
 
 export const name = 'rank';
 export const names = ['lvl'];
 
-const percent = (value) => `${value.toLocaleString('en-US')}`;
+const count = (value) => value.toLocaleString('en-US');
 
 export async function prefix(message, args) {
   if (!message.guild) return;
@@ -32,15 +31,11 @@ export async function prefix(message, args) {
   const role = upcoming ? message.guild.roles.cache.get(upcoming.roleId) : null;
 
   const lines = [
-    `## level ${state.level}`,
-    `-# ${percent(state.xp)} xp  ·  rank #${state.rank}  ·  top ${state.share}% of ${state.counted || 1}`,
-    '',
-    state.span > 0
-      ? `${percent(state.into)} / ${percent(state.span)} xp to level ${state.level + 1}  ·  ${state.percent}%`
-      : 'the top of the ladder.',
+    `**level ${state.level}**  ·  ${count(state.xp)} xp  ·  rank #${state.rank}`,
+    `${count(state.into)} / ${count(state.span)} xp to level ${state.level + 1}`,
   ];
 
-  if (role) lines.push(`next role  ·  **@${role.name}** at level ${upcoming.level}`);
+  if (role) lines.push(`next role  ·  **@${role.name}**`);
 
   const embed = panel({ description: lines.join('\n'), accent: palette.panel })
     .setAuthor({

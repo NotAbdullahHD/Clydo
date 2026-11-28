@@ -378,20 +378,22 @@ async function configCommand(message, args) {
   const settings = store.config(guild.id);
 
   if (!key) {
-    await message.reply(panel({
-      title: 'levelling config',
-      description: [
-        `announcement channel  ·  ${settings.channelId ? `<#${settings.channelId}>` : 'the active channel'}`,
-        `xp per message  ·  ${settings.xpMin}–${settings.xpMax}`,
-        `cooldown  ·  ${Math.round(settings.cooldown / 1000)}s`,
-        `curve  ·  ${settings.curve}  ·  ${store.curves[settings.curve]?.note ?? ''}`,
-        `multiplier  ·  ${settings.multiplier}×`,
-        `status  ·  ${settings.enabled ? 'on' : 'off'}`,
-        '',
-        `-# level 5 needs ${store.totalFor(5, settings).toLocaleString('en-US')} xp  ·  level 10 needs ${store.totalFor(10, settings).toLocaleString('en-US')}`,
-      ].join('\n'),
-      footer: 'config xp · cooldown · curve · multiplier · channel · message · on|off',
-    }));
+    await message.reply({
+      embeds: [panel({
+        title: 'levelling config',
+        description: [
+          `announcement channel  ·  ${settings.channelId ? `<#${settings.channelId}>` : 'the active channel'}`,
+          `xp per message  ·  ${settings.xpMin}–${settings.xpMax}`,
+          `cooldown  ·  ${Math.round(settings.cooldown / 1000)}s`,
+          `curve  ·  ${settings.curve}  ·  ${store.curves[settings.curve]?.note ?? ''}`,
+          `multiplier  ·  ${settings.multiplier}×`,
+          `status  ·  ${settings.enabled ? 'on' : 'off'}`,
+          '',
+          `-# level 5 needs ${store.totalFor(5, settings).toLocaleString('en-US')} xp  ·  level 10 needs ${store.totalFor(10, settings).toLocaleString('en-US')}`,
+        ].join('\n'),
+        footer: 'config xp · cooldown · curve · multiplier · channel · message · on|off',
+      })],
+    });
     return;
   }
 
@@ -538,13 +540,15 @@ async function blacklistCommand(message, args) {
 
   if (action === 'list') {
     const entries = store.blacklist(guild.id);
-    await message.reply(panel({
-      title: 'levelling blacklist',
-      description: entries.length
-        ? entries.map((entry) => `${entry.kind}  ·  ${entry.kind === 'role' ? `<@&${entry.targetId}>` : entry.kind === 'channel' ? `<#${entry.targetId}>` : `<@${entry.targetId}>`}`).join('\n')
-        : '-# nobody is excluded — everyone earns xp.',
-      footer: 'blacklist add #channel|@user|@role  ·  blacklist remove <same>',
-    }));
+    await message.reply({
+      embeds: [panel({
+        title: 'levelling blacklist',
+        description: entries.length
+          ? entries.map((entry) => `${entry.kind}  ·  ${entry.kind === 'role' ? `<@&${entry.targetId}>` : entry.kind === 'channel' ? `<#${entry.targetId}>` : `<@${entry.targetId}>`}`).join('\n')
+          : '-# nobody is excluded — everyone earns xp.',
+        footer: 'blacklist add #channel|@user|@role  ·  blacklist remove <same>',
+      })],
+    });
     return;
   }
 

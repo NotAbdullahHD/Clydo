@@ -203,14 +203,16 @@ export async function prefix(message, args) {
     return;
   }
 
-  await message.reply(panel({
-    title: 'family',
-    description: [
-      '`family marry @user`  ·  propose',
-      '`family divorce`  ·  end the marriage',
-      '`family adopt @user`  ·  adopt',
-      '`family tree`  ·  look at it',
-      '`family disown @user`  ·  remove a child',
-    ].join('\n'),
-  }));
+  await message.reply({
+    embeds: [panel({
+      title: 'family',
+      description: [
+        '`family marry @user`  ·  propose',
+        '`family divorce`  ·  end the marriage',
+        '`family adopt @user`  ·  adopt',
+        '`family tree`  ·  look at it',
+        '`family disown @user`  ·  remove a child',
+      ].join('\n'),
+    })],
+  });
 }

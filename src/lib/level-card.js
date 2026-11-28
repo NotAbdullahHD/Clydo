@@ -12,8 +12,8 @@ import { font } from './fonts.js';
  * does not look like a level 2 one.
  */
 
-const WIDTH = 1200;
-const HEIGHT = 230;
+const WIDTH = 900;
+const HEIGHT = 250;
 
 const ink = {
   mint: ['#c9fff1', '#7fe0cd'],
@@ -56,8 +56,8 @@ function rounded(ctx, x, y, width, height, radius) {
   ctx.closePath();
 }
 
-/** three digits in a 230px strip need to be smaller than one. */
-const numeralSize = (value) => (String(value).length >= 3 ? 92 : String(value).length === 2 ? 118 : 150);
+/** three digits in a 250px strip need to be smaller than one. */
+const numeralSize = (value) => (String(value).length >= 3 ? 84 : String(value).length === 2 ? 106 : 136);
 
 /** a level number, filled with the mint gradient the whole card is built around. */
 function numeral(ctx, value, x, align) {
@@ -85,10 +85,10 @@ export async function render({ level, next = level + 1, percent }) {
   const canvas = createCanvas(WIDTH, HEIGHT);
   const ctx = canvas.getContext('2d');
 
-  const pad = 34;
-  const gap = 38;
-  const barY = HEIGHT * 0.5 - 23;
-  const barHeight = 46;
+  const pad = 36;
+  const gap = 30;
+  const barHeight = 40;
+  const barY = HEIGHT * 0.5 - barHeight / 2;
   const clamped = Math.max(0, Math.min(100, percent));
 
   // draw the numbers first: two- and three-digit levels are wider, and the bar
@@ -120,7 +120,7 @@ export async function render({ level, next = level + 1, percent }) {
 
     // the label rides above the fill, but never off the end of the strip
     const label = `${clamped}%`;
-    ctx.font = font(34, true);
+    ctx.font = font(32, true);
     const labelWidth = ctx.measureText(label).width;
     const labelX = Math.min(Math.max(left + width, left + labelWidth / 2), right - labelWidth / 2);
 

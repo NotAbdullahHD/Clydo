@@ -20,15 +20,17 @@ export async function prefix(message, args) {
 
   const reason = args.slice(1).join(' ') || 'no reason given';
 
-  await target.user.send(panel({
-    title: 'warning',
-    description: [
-      `**${message.guild.name}**`,
-      `from  ·  ${message.author.username}`,
-      `reason  ·  ${reason}`,
-    ].join('\n'),
-    accent: palette.warn,
-  })).catch(() => {});
+  await target.user.send({
+    embeds: [panel({
+      title: 'warning',
+      description: [
+        `**${message.guild.name}**`,
+        `from  ·  ${message.author.username}`,
+        `reason  ·  ${reason}`,
+      ].join('\n'),
+      accent: palette.warn,
+    })],
+  }).catch(() => {});
 
   await message.reply(ok(message, `**${target.user.username}** warned — ${reason}.`));
 }
