@@ -306,6 +306,40 @@ export async function execute(interaction) {
 
 `/help` picks it up automatically.
 
+## hosting
+
+slink is one node process and one sqlite file. no database server, no build step.
+
+- **node 22.13 or newer.** `node:sqlite` is unflagged from 22.13 and still behind
+  `--experimental-sqlite` before it. node 24 is what it is developed on.
+- **memory.** about 95 mb at boot with canvas loaded and one rank card rendered; a
+  512 mb container is plenty.
+- **storage.** `data/slink.db` and `.slink.pid` must live on a persistent volume.
+  everything else is disposable, and `node_modules/` should never be uploaded —
+  the canvas binary has to be installed on the target platform.
+- **intents.** message content, server members and presence must be on in the
+  developer portal. boot reads the portal and says so when one is off, because a
+  bot that logs in without message content answers nothing at all.
+
+### wispbyte
+
+free plan: 512 mb, a node docker image, persistent `/home/container`.
+
+1. create a **node.js** server and pick an image that is **22.13 or newer**
+   (`nodejs_22`, `nodejs_24`). node 19 and 20 cannot load `node:sqlite`.
+2. upload the repo **without** `node_modules/`, `data/` and `.env`. the panel runs
+   `npm install` from `package-lock.json` on every start.
+3. startup → **js file**: `src/index.js` — the default `index.js` does not exist.
+4. startup → **environment**: `DISCORD_TOKEN`, plus `OWNER_ID`, `GUILD_ID`,
+   `LASTFM_API_KEY`, `SERPAPI_KEY` or `PREFIX` if wanted. leave the `*_INTENT`
+   variables unset so boot can read the portal.
+5. console → start. the log should reach `online as slink#…` and
+   `reminders: sweeping every 15s`.
+
+`node src/index.js` is enough; `npm start` only adds
+`--disable-warning=ExperimentalWarning`. on node 22 you get one sqlite warning
+without it, on node 24 none, and neither affects anything.
+
 ## landing page
 
 `site/` is a static site — four pages (home, commands, embeds, faq), one stylesheet, no build step.

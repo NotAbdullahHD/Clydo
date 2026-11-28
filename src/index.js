@@ -73,39 +73,51 @@ const bits = {
   messageContent: (1 << 18) | (1 << 19),
 };
 
-async function portalIntents() {
+async function portalIntents(attempts = 3) {
   /**
    * the portal read is the first thing boot does, so a dead network used to
    * hang the process before it could log a single line. five seconds, then
    * fall back to the env overrides like any other unreadable portal.
+   *
+   * it is retried because one slow answer on a shared host would otherwise turn
+   * message content off for the whole session, and the bot would sit there
+   * online and answer nothing — the worst failure shape there is.
    */
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5_000);
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5_000);
 
-  try {
-    // raw fetch rather than REST: only this call needs an abort signal, and a
-    // hung portal must not hold boot open.
-    const response = await fetch('https://discord.com/api/v10/applications/@me', {
-      headers: { Authorization: `Bot ${token}` },
-      signal: controller.signal,
-    });
+    try {
+      // raw fetch rather than REST: only this call needs an abort signal, and a
+      // hung portal must not hold boot open.
+      const response = await fetch('https://discord.com/api/v10/applications/@me', {
+        headers: { Authorization: `Bot ${token}` },
+        signal: controller.signal,
+      });
 
-    if (!response.ok) throw new Error(`portal answered ${response.status}`);
+      if (!response.ok) throw new Error(`portal answered ${response.status}`);
 
-    const application = await response.json();
-    const flags = application?.flags ?? 0;
+      const application = await response.json();
+      const flags = application?.flags ?? 0;
 
-    return {
-      presence: Boolean(flags & bits.presence),
-      members: Boolean(flags & bits.members),
-      messageContent: Boolean(flags & bits.messageContent),
-    };
-  } catch (error) {
-    report('reading portal intents', error);
-    return { presence: false, members: false, messageContent: false };
-  } finally {
-    clearTimeout(timer);
+      return {
+        presence: Boolean(flags & bits.presence),
+        members: Boolean(flags & bits.members),
+        messageContent: Boolean(flags & bits.messageContent),
+      };
+    } catch (error) {
+      if (attempt === attempts) {
+        report('reading portal intents', error);
+        return null;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 1_000 * attempt));
+    } finally {
+      clearTimeout(timer);
+    }
   }
+
+  return null;
 }
 
 const resolve = (override, detected) => {
@@ -115,9 +127,12 @@ const resolve = (override, detected) => {
 };
 
 const portal = await portalIntents();
-const presenceIntent = resolve(overrides.presence, portal.presence);
-const membersIntent = resolve(overrides.members, portal.members);
-const messageIntent = resolve(overrides.messageContent, portal.messageContent);
+const presenceIntent = resolve(overrides.presence, portal?.presence ?? false);
+const membersIntent = resolve(overrides.members, portal?.members ?? false);
+const messageIntent = resolve(overrides.messageContent, portal?.messageContent ?? false);
+
+if (!portal) log('portal unreadable — intents come from PRESENCE_INTENT / MESSAGE_INTENT / MEMBERS_INTENT.');
+if (!messageIntent) log('message content is off: prefix commands will never arrive. turn it on in the portal.');
 
 const holder = claim();
 
