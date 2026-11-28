@@ -2,30 +2,47 @@ import { createCanvas } from '@napi-rs/canvas';
 import { font } from './fonts.js';
 
 /**
- * the level card.
+ * the progress strip.
  *
- * one 800×400 png: a rounded dark panel, the member's face and name at the top,
- * three lines of numbers under it, then the level either side of a progress bar
- * with the percentage floating above it. the big numerals are mint against the
- * grey, the dot on the bar is the one lavender accent.
+ * the only picture `,rank` sends: the level either side, the bar between them and
+ * the percentage above the fill. everything else — the name, the xp, the next
+ * role — is text in the card, so the image is decoration and not a whole panel.
  *
- * fonts come from `fonts.js` — the renderer ships none, so a host without a
- * match draws in the platform sans instead.
+ * the bar climbs through a set of gradients as the level does, so a level 40 bar
+ * does not look like a level 2 one.
  */
 
-const WIDTH = 800;
-const HEIGHT = 400;
-const CORNER = 16;
+const WIDTH = 1200;
+const HEIGHT = 230;
 
 const ink = {
-  bright: '#f2f3f5',
-  muted: '#b5bac1',
-  faint: '#8a8f98',
-  mint: '#a9e7d4',
-  accent: '#8d7bb4',
-  track: '#4a4d55',
+  mint: ['#c9fff1', '#7fe0cd'],
+  label: '#f2f3f5',
+  track: 'rgba(255,255,255,0.18)',
 };
 
+/**
+ * one gradient per rung of levels, lowest first.
+ *
+ * blending between rungs read as mud in the middle of the ladder (olive, then
+ * mauve), so each rung has its own pair and the bar changes at the boundary
+ * instead of drifting through colours nobody picked.
+ */
+const rungs = [
+  { from: 0, a: '#7c5cff', b: '#ff5cc8' },
+  { from: 10, a: '#3fa9ff', b: '#a45cff' },
+  { from: 25, a: '#2bd6a8', b: '#3fa9ff' },
+  { from: 50, a: '#ffb43f', b: '#ff5c7a' },
+  { from: 100, a: '#ffee76', b: '#ff783c' },
+];
+
+/** the two ends of the bar for a level. */
+export function gradientFor(level) {
+  const at = Math.max(0, level);
+  const rung = [...rungs].reverse().find((entry) => at >= entry.from) ?? rungs[0];
+
+  return { from: rung.a, to: rung.b };
+}
 
 function rounded(ctx, x, y, width, height, radius) {
   const r = Math.min(radius, width / 2, height / 2);
@@ -39,172 +56,79 @@ function rounded(ctx, x, y, width, height, radius) {
   ctx.closePath();
 }
 
-/** the member's face in a circle, or their initial when the avatar 404s. */
-function portrait(ctx, image, cx, cy, radius, name) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.closePath();
-  ctx.clip();
+/** three digits in a 230px strip need to be smaller than one. */
+const numeralSize = (value) => (String(value).length >= 3 ? 92 : String(value).length === 2 ? 118 : 150);
 
-  if (image) {
-    const scale = Math.max((radius * 2) / image.width, (radius * 2) / image.height);
-    ctx.drawImage(
-      image,
-      cx - (image.width * scale) / 2,
-      cy - (image.height * scale) / 2,
-      image.width * scale,
-      image.height * scale,
-    );
-  } else {
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.fillStyle = '#3f4148';
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.font = font(Math.round(radius * 0.95), true);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText((name || '?').slice(0, 1).toUpperCase(), cx, cy + radius * 0.05);
-  }
+/** a level number, filled with the mint gradient the whole card is built around. */
+function numeral(ctx, value, x, align) {
+  const height = ctx.canvas.height;
+  const paint = ctx.createLinearGradient(0, height * 0.28, 0, height * 0.86);
+  paint.addColorStop(0, ink.mint[0]);
+  paint.addColorStop(1, ink.mint[1]);
 
-  ctx.restore();
-}
-
-/** `@lvl 2` as a rounded chip, the way discord draws a role mention. */
-function chip(ctx, x, baseline, label) {
-  ctx.font = font(17, true);
-  const width = Math.ceil(ctx.measureText(label).width) + 24;
-
-  rounded(ctx, x, baseline - 20, width, 28, 7);
-  ctx.fillStyle = 'rgba(141,123,180,0.28)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(141,123,180,0.35)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  ctx.fillStyle = '#e2d9fb';
+  const size = numeralSize(value);
+  ctx.font = font(size, true);
+  ctx.textAlign = align;
   ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillText(label, x + 12, baseline - 5);
-  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = paint;
+  ctx.fillText(String(value), x, height * 0.52);
 
-  return width;
+  return ctx.measureText(String(value)).width;
 }
 
 /**
- * render the card.
- * @param {{ name: string, avatar?: unknown, level: number, xp: number, rank: number,
- *   into: number, span: number, percent: number, role?: string|null }} card
+ * render the strip.
+ * @param {{ level: number, next?: number, percent: number }} strip
  * @returns {Promise<Buffer>} png bytes
  */
-export async function render({ name, avatar = null, level, xp, rank, into, span, percent, role = null }) {
+export async function render({ level, next = level + 1, percent }) {
   const canvas = createCanvas(WIDTH, HEIGHT);
   const ctx = canvas.getContext('2d');
 
-  // panel
-  const base = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
-  base.addColorStop(0, '#34373d');
-  base.addColorStop(0.55, '#2f3136');
-  base.addColorStop(1, '#2b2d31');
-  rounded(ctx, 0, 0, WIDTH, HEIGHT, CORNER);
-  ctx.fillStyle = base;
-  ctx.fill();
+  const pad = 34;
+  const gap = 38;
+  const barY = HEIGHT * 0.5 - 23;
+  const barHeight = 46;
+  const clamped = Math.max(0, Math.min(100, percent));
 
-  ctx.save();
-  rounded(ctx, 0, 0, WIDTH, HEIGHT, CORNER);
-  ctx.clip();
+  // draw the numbers first: two- and three-digit levels are wider, and the bar
+  // has to start after them instead of under them.
+  const leftWidth = numeral(ctx, level, pad, 'left');
+  const rightWidth = numeral(ctx, next, WIDTH - pad, 'right');
 
-  const glow = ctx.createRadialGradient(150, 20, 10, 150, 20, 320);
-  glow.addColorStop(0, 'rgba(255,255,255,0.05)');
-  glow.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.restore();
+  const left = pad + leftWidth + gap;
+  const right = WIDTH - pad - rightWidth - gap;
 
-  rounded(ctx, 0.5, 0.5, WIDTH - 1, HEIGHT - 1, CORNER);
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  // header
-  portrait(ctx, avatar, 46, 42, 16, name);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = ink.bright;
-  ctx.font = font(19, true);
-  ctx.fillText(name.toLowerCase(), 72, 49);
-
-  // level · xp · rank
-  ctx.font = font(25, true);
-  ctx.fillStyle = ink.bright;
-  ctx.fillText('Level', 40, 116);
-  const lead = ctx.measureText('Level').width;
-
-  ctx.font = font(25);
-  ctx.fillStyle = ink.muted;
-  ctx.fillText(` ${level} · ${xp.toLocaleString('en-US')} XP · rank #${rank}`, 40 + lead, 116);
-
-  // progress toward the next level
-  ctx.font = font(19);
-  ctx.fillStyle = ink.muted;
-  ctx.fillText(`${into.toLocaleString('en-US')} / ${span.toLocaleString('en-US')} XP to level ${level + 1}`, 40, 154);
-
-  // next role
-  if (role) {
-    ctx.font = font(19);
-    ctx.fillStyle = ink.muted;
-    ctx.fillText('next role:', 40, 196);
-    const width = ctx.measureText('next role:').width;
-    chip(ctx, 40 + width + 10, 196, `@${role}`);
-
-    ctx.font = font(19);
-    ctx.fillStyle = ink.faint;
-    const chipWidth = ctx.measureText(`@${role}`).width + 34;
-    ctx.fillText('at level ' + (Number(String(role).match(/\d+/)?.[0]) || level + 1), 40 + width + 20 + chipWidth, 196);
-  }
-
-  // the two levels, either side of the bar
-  const barLeft = 170;
-  const barRight = WIDTH - 170;
-  const barY = 302;
-  const barHeight = 16;
-  const middle = barY + barHeight / 2;
-
-  ctx.font = font(92, true);
-  ctx.fillStyle = ink.mint;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(String(level), 84, middle - 4);
-  ctx.textAlign = 'right';
-  ctx.fillText(String(level + 1), WIDTH - 84, middle - 4);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-
-  // track
-  rounded(ctx, barLeft, barY, barRight - barLeft, barHeight, barHeight / 2);
+  // the empty rail the fill sits in
+  rounded(ctx, left, barY, right - left, barHeight, barHeight / 2);
   ctx.fillStyle = ink.track;
   ctx.fill();
 
-  // the percentage floats above the dot
-  const clamped = Math.max(0, Math.min(100, percent));
-  const dotX = barLeft + ((barRight - barLeft) * clamped) / 100;
+  if (clamped > 0) {
+    const width = ((right - left) * clamped) / 100;
+    const paint = ctx.createLinearGradient(left, 0, left + width, 0);
+    const gradient = gradientFor(level);
+    paint.addColorStop(0, gradient.from);
+    paint.addColorStop(1, gradient.to);
 
-  ctx.font = font(18);
-  ctx.fillStyle = ink.muted;
-  ctx.textAlign = 'center';
-  ctx.fillText(`${clamped}%`, dotX, barY - 26);
-  ctx.textAlign = 'left';
+    ctx.save();
+    rounded(ctx, left, barY, Math.max(barHeight, width), barHeight, barHeight / 2);
+    ctx.clip();
+    ctx.fillStyle = paint;
+    ctx.fillRect(left, barY, width, barHeight);
+    ctx.restore();
 
-  // the dot, with a little bloom so it reads at a glance
-  ctx.save();
-  ctx.shadowColor = 'rgba(141,123,180,0.8)';
-  ctx.shadowBlur = 18;
-  ctx.beginPath();
-  ctx.arc(dotX, middle, 13, 0, Math.PI * 2);
-  ctx.fillStyle = ink.accent;
-  ctx.fill();
-  ctx.restore();
+    // the label rides above the fill, but never off the end of the strip
+    const label = `${clamped}%`;
+    ctx.font = font(34, true);
+    const labelWidth = ctx.measureText(label).width;
+    const labelX = Math.min(Math.max(left + width, left + labelWidth / 2), right - labelWidth / 2);
+
+    ctx.fillStyle = ink.label;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(label, labelX, barY - 14);
+  }
 
   return canvas.encode('png');
 }
