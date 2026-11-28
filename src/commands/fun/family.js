@@ -21,15 +21,15 @@ export async function prefix(message, args) {
   /* ── marry ───────────────────────────────────────────── */
 
   if (sub === 'marry') {
-    if (!target) return message.reply({ embeds: [fail('Mention someone to marry.')] });
-    if (target.id === authorId) return message.reply({ embeds: [fail("You can't marry yourself.")] });
-    if (target.bot) return message.reply({ embeds: [fail("You can't marry a bot.")] });
+    if (!target) return message.reply({ embeds: [fail('mention someone to marry.')] });
+    if (target.id === authorId) return message.reply({ embeds: [fail("you can't marry yourself.")] });
+    if (target.bot) return message.reply({ embeds: [fail("you can't marry a bot.")] });
 
     const authorData = await get(authorId);
     const targetData = await get(target.id);
 
-    if (authorData.partnerId) return message.reply({ embeds: [fail('You are already married.')] });
-    if (targetData.partnerId) return message.reply({ embeds: [fail('They are already married.')] });
+    if (authorData.partnerId) return message.reply({ embeds: [fail('you are already married.')] });
+    if (targetData.partnerId) return message.reply({ embeds: [fail('they are already married.')] });
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId('accept').setLabel('Accept').setStyle(ButtonStyle.Success),
@@ -51,7 +51,7 @@ export async function prefix(message, args) {
 
     collector.on('collect', async (press) => {
       if (press.user.id !== target.id) {
-        return press.reply({ content: "This isn't for you.", ephemeral: true });
+        return press.reply({ content: "this isn't for you.", ephemeral: true });
       }
 
       if (press.customId === 'accept') {
@@ -84,7 +84,7 @@ export async function prefix(message, args) {
 
   if (sub === 'divorce') {
     const authorData = await get(authorId);
-    if (!authorData.partnerId) return message.reply({ embeds: [fail('You are not married.')] });
+    if (!authorData.partnerId) return message.reply({ embeds: [fail('you are not married.')] });
 
     const partnerId = authorData.partnerId;
     const partnerData = await get(partnerId);
@@ -109,16 +109,16 @@ export async function prefix(message, args) {
   /* ── adopt ───────────────────────────────────────────── */
 
   if (sub === 'adopt') {
-    if (!target) return message.reply({ embeds: [fail('Mention someone to adopt.')] });
-    if (target.id === authorId) return message.reply({ embeds: [fail("You can't adopt yourself.")] });
+    if (!target) return message.reply({ embeds: [fail('mention someone to adopt.')] });
+    if (target.id === authorId) return message.reply({ embeds: [fail("you can't adopt yourself.")] });
 
     const authorData = await get(authorId);
     if (authorData.children.includes(target.id)) {
-      return message.reply({ embeds: [fail('They are already your child.')] });
+      return message.reply({ embeds: [fail('they are already your child.')] });
     }
 
     const childData = await get(target.id);
-    if (childData.parent) return message.reply({ embeds: [fail('They already have a parent.')] });
+    if (childData.parent) return message.reply({ embeds: [fail('they already have a parent.')] });
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId('accept').setLabel('Join Family').setStyle(ButtonStyle.Success),
@@ -140,7 +140,7 @@ export async function prefix(message, args) {
 
     collector.on('collect', async (press) => {
       if (press.user.id !== target.id) {
-        return press.reply({ content: "This isn't for you.", ephemeral: true });
+        return press.reply({ content: "this isn't for you.", ephemeral: true });
       }
 
       if (press.customId === 'accept') {
@@ -200,11 +200,11 @@ export async function prefix(message, args) {
   /* ── disown ──────────────────────────────────────────── */
 
   if (sub === 'disown') {
-    if (!target) return message.reply({ embeds: [fail('Mention a child to disown.')] });
+    if (!target) return message.reply({ embeds: [fail('mention a child to disown.')] });
 
     const authorData = await get(authorId);
     if (!authorData.children.includes(target.id)) {
-      return message.reply({ embeds: [fail('They are not your child.')] });
+      return message.reply({ embeds: [fail('they are not your child.')] });
     }
 
     authorData.children = authorData.children.filter((child) => child !== target.id);

@@ -1,27 +1,23 @@
-import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
-import { palette } from '../../lib/theme.js';
+import { PermissionFlagsBits } from 'discord.js';
+import { no, ok } from '../../lib/line.js';
 
 /** `,slowmode <0-21600>` — 0 turns it off. */
 
 export const name = 'slowmode';
 
 export async function prefix(message, args) {
-  const err = (text) => message.reply({ embeds: [new EmbedBuilder().setColor(palette.bad).setDescription(text)] });
-
   if (!message.member.permissions.has(PermissionFlagsBits.ManageChannels)) {
-    return err('You need **Manage Channels** permission.');
+    await message.reply(no('you need **manage channels** permission.'));
+    return;
   }
 
-  const seconds = parseInt(args[0], 10);
-  if (isNaN(seconds) || seconds < 0 || seconds > 21600) {
-    return err('Usage: `,slowmode <0-21600>`\n`0` disables slowmode. Max is `21600` (6 hours).');
+  const seconds = Number.parseInt(args[0], 10);
+  if (!Number.isFinite(seconds) || seconds < 0 || seconds > 21600) {
+    await message.reply(no('usage: `,slowmode <0-21600>` — `0` turns it off, the top is 6 hours.'));
+    return;
   }
 
   await message.channel.setRateLimitPerUser(seconds);
 
-  const text = seconds === 0
-    ? 'Slowmode **disabled** in this channel.'
-    : `Slowmode set to **${seconds}s** in this channel.`;
-
-  return message.reply({ embeds: [new EmbedBuilder().setColor(palette.accent).setDescription(text)] });
+  await message.reply(ok(message, seconds === 0 ? 'slowmode off.' : `slowmode **${seconds}s** here.`));
 }

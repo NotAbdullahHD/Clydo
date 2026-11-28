@@ -1,5 +1,5 @@
-import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
-import { palette } from '../../lib/theme.js';
+import { PermissionFlagsBits } from 'discord.js';
+import { no, ok } from '../../lib/line.js';
 
 /** `,timeout @user <10m|2h|1d> [reason]` — 5 seconds to 28 days. */
 
@@ -8,36 +8,42 @@ export const name = 'timeout';
 const units = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
 
 export async function prefix(message, args) {
-  const err = (text) => message.reply({ embeds: [new EmbedBuilder().setColor(palette.bad).setDescription(text)] });
-
   if (!message.member.permissions.has(PermissionFlagsBits.ModerateMembers)) {
-    return err('You need **Moderate Members** permission.');
+    await message.reply(no('you need **moderate members** permission.'));
+    return;
   }
 
   const target = message.mentions.members.first();
-  if (!target) return err('Usage: `,timeout @user <duration> [reason]`\nExamples: `10m` `1h` `2d`');
+  if (!target) {
+    await message.reply(no('usage: `,timeout @user <10m|2h|1d> [reason]`'));
+    return;
+  }
 
-  const durationStr = args[1];
-  if (!durationStr) return err('Please provide a duration. Examples: `10m` `1h` `2d`');
+  const duration = (args[1] ?? '').match(/^(\d+)(s|m|h|d)$/i);
+  if (!duration) {
+    await message.reply(no('duration looks like `10m`, `2h` or `1d`.'));
+    return;
+  }
 
-  const match = durationStr.match(/^(\d+)(s|m|h|d)$/i);
-  if (!match) return err('Invalid duration format. Use `10m`, `2h`, `1d` etc.');
+  const ms = Number(duration[1]) * units[duration[2].toLowerCase()];
 
-  const ms = parseInt(match[1], 10) * units[match[2].toLowerCase()];
+  if (ms < 5000) {
+    await message.reply(no('the shortest timeout is 5 seconds.'));
+    return;
+  }
 
-  if (ms > 28 * 24 * 60 * 60 * 1000) return err('Maximum timeout duration is 28 days.');
-  if (ms < 5000) return err('Minimum timeout duration is 5 seconds.');
+  if (ms > 28 * 86_400_000) {
+    await message.reply(no('the longest timeout is 28 days.'));
+    return;
+  }
 
-  const reason = args.slice(2).join(' ') || 'No reason provided';
-  if (!target.moderatable) return err("I can't timeout this user (check my role position).");
+  if (!target.moderatable) {
+    await message.reply(no('i cannot time them out — check my role position.'));
+    return;
+  }
 
+  const reason = args.slice(2).join(' ') || 'no reason given';
   await target.timeout(ms, reason);
 
-  return message.reply({
-    embeds: [
-      new EmbedBuilder()
-        .setColor(palette.warn)
-        .setDescription(`**${target.user.username}** timed out for **${durationStr}**.\n**Reason:** ${reason}`),
-    ],
-  });
+  await message.reply(ok(message, `**${target.user.username}** timed out for **${args[1]}** — ${reason}.`));
 }

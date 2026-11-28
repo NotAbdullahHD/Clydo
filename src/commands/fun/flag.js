@@ -2,15 +2,14 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'disc
 import { emoji } from '../../lib/emoji.js';
 import { flags } from '../../lib/flag-list.js';
 import { addPoint, board, total } from '../../lib/flags.js';
-import { marks, palette } from '../../lib/theme.js';
+import { palette } from '../../lib/theme.js';
 
 /**
- * guess the flag — kept as labubu had it.
+ * guess the flag.
  *
- * the embed is titled "Guess the Flag" with the flag as its thumbnail, the ❓ and
- * 📊 buttons sit underneath, and results go out as plain lines in chat instead of
- * a panel. this game is the one deliberate exception to slink's no-emoji rule:
- * it is the game people already know.
+ * the flag is the thumbnail, ❓ and 📊 sit underneath, and results go out as plain
+ * lines in chat instead of a panel. this game is the one deliberate exception to
+ * slink's no-emoji rule: it is the game people already know.
  */
 
 export const name = 'flag';
@@ -31,12 +30,12 @@ export const card = (message, flag) => new EmbedBuilder()
     name: message.author.username,
     iconURL: message.author.displayAvatarURL({ size: 64 }),
   })
-  .setTitle('Guess the Flag')
+  .setTitle('guess the flag')
   .setDescription([
-    `**difficulty** ${difficulty(flag[1])}`,
-    'You have 10 seconds to guess the country.',
-    'Type your answer in the chat.',
-    `\`${marks.accent}\` \`,flaghint\` for a hint`,
+    `difficulty  ·  ${difficulty(flag[1])}`,
+    'ten seconds, and the country is spelled how you would spell it.',
+    'type your answer in the chat.',
+    '`,flaghint` names the letters if you are stuck.',
   ].join('\n'))
   // a section thumbnail, not a gallery: the flag sits beside the text at a
   // readable size instead of filling the card.
@@ -68,13 +67,13 @@ export async function leaderboard(guild) {
   const count = await total(guild.id);
 
   const list = entries
-    .map((entry, index) => `${medals[index] ?? `\`${index + 1}.\``} ${entry.username ?? entry.userId} — **${entry.score}** pts`)
+    .map((entry, index) => `${medals[index] ?? `\`${index + 1}.\``} ${entry.username ?? entry.userId}  ·  **${entry.score}** pts`)
     .join('\n');
 
   return new EmbedBuilder()
     .setColor(palette.panel)
-    .setTitle(',flags leaderboard')
-    .setDescription(`Top flag guessers in the server\n\n${list}`)
+    .setTitle('flag leaderboard')
+    .setDescription(`### top guessers\n${list}`)
     .setFooter({ text: `page 1/${Math.max(1, Math.ceil(count / 10))}` });
 }
 
@@ -82,7 +81,7 @@ export async function prefix(message) {
   const channelId = message.channel.id;
 
   if (rounds.has(channelId)) {
-    await message.reply(emoji.cross + ' A flag game is already running in this channel!');
+    await message.reply(emoji.cross + ' a flag round is already running here.');
     return;
   }
 
@@ -112,7 +111,7 @@ export async function prefix(message) {
       await addPoint(message.guild.id, winner.author.id, winner.author.username).catch(() => {});
       await gameMsg.edit({ components: [lock(row)] }).catch(() => {});
 
-      await message.channel.send(`${emoji.check} **${winner.author.username}** got it! The correct answer was: **${flag[1]}**`);
+      await message.channel.send(`${emoji.check} **${winner.author.username}** got it — **${flag[1]}**.`);
     } catch (error) {
       console.warn('[slink] flag round skipped —', error?.message ?? error);
     }
@@ -125,7 +124,7 @@ export async function prefix(message) {
       rounds.delete(channelId);
       await gameMsg.edit({ components: [lock(row)] }).catch(() => {});
 
-      await message.channel.send(`⏰ ${message.author} Time's up! The correct answer was: **${flag[1]}**`);
+      await message.channel.send(`⏰ time is up, **${flag[1]}** was the answer.`);
     } catch (error) {
       console.warn('[slink] flag round skipped —', error?.message ?? error);
     }
@@ -138,14 +137,14 @@ export async function prefix(message) {
       await press.deferUpdate();
 
       if (press.customId === `flag_hint_${channelId}`) {
-        await message.channel.send(`🔵 **${press.user}** requested a hint:\nHint: \`${hintFor(flag[1])}\``);
+        await message.channel.send(`🔵 **${press.user.username}** asked for a hint: \`${hintFor(flag[1])}\``);
         return;
       }
 
       const entries = await board(message.guild.id, 10);
 
       if (!entries.length) {
-        await message.channel.send('No flag scores yet! Be the first to win a round.');
+        await message.channel.send('no flag scores yet — win a round first.');
         return;
       }
 

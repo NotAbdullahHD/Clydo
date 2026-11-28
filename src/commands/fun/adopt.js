@@ -12,17 +12,17 @@ export const name = 'adopt';
 export async function prefix(message) {
   const target = message.mentions.users.first();
 
-  if (!target) return message.reply({ embeds: [fail('Mention someone to adopt.')] });
-  if (target.id === message.author.id) return message.reply({ embeds: [fail("You can't adopt yourself.")] });
+  if (!target) return message.reply({ embeds: [fail('mention someone to adopt.')] });
+  if (target.id === message.author.id) return message.reply({ embeds: [fail("you can't adopt yourself.")] });
 
   const authorData = await get(message.author.id);
-  if (!authorData.partnerId) return message.reply({ embeds: [fail('You must be married to adopt.')] });
+  if (!authorData.partnerId) return message.reply({ embeds: [fail('you must be married to adopt.')] });
   if (authorData.children.includes(target.id)) {
-    return message.reply({ embeds: [fail('They are already your child.')] });
+    return message.reply({ embeds: [fail('they are already your child.')] });
   }
 
   const childData = await get(target.id);
-  if (childData.parent) return message.reply({ embeds: [fail('They already have a parent.')] });
+  if (childData.parent) return message.reply({ embeds: [fail('they already have a parent.')] });
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId('accept').setLabel('Join Family').setStyle(ButtonStyle.Success),
@@ -44,7 +44,7 @@ export async function prefix(message) {
 
   collector.on('collect', async (press) => {
     if (press.user.id !== target.id) {
-      return press.reply({ content: "This isn't for you.", ephemeral: true });
+      return press.reply({ content: "this isn't for you.", ephemeral: true });
     }
 
     if (press.customId === 'accept') {

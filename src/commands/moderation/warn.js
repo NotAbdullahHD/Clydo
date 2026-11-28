@@ -1,37 +1,34 @@
-import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
-import { palette } from '../../lib/theme.js';
+import { PermissionFlagsBits } from 'discord.js';
+import { no, ok } from '../../lib/line.js';
+import { panel, palette } from '../../lib/theme.js';
 
-/** `,warn @user [reason]` — DMs the warning, then confirms in channel. */
+/** `,warn @user [reason]` — dms the warning, then says so in one line. */
 
 export const name = 'warn';
 
 export async function prefix(message, args) {
-  const err = (text) => message.reply({ embeds: [new EmbedBuilder().setColor(palette.bad).setDescription(text)] });
-
   if (!message.member.permissions.has(PermissionFlagsBits.ModerateMembers)) {
-    return err('You need **Moderate Members** permission.');
+    await message.reply(no('you need **moderate members** permission.'));
+    return;
   }
 
   const target = message.mentions.members.first();
-  if (!target) return err('Usage: `,warn @user [reason]`');
+  if (!target) {
+    await message.reply(no('usage: `,warn @user [reason]`'));
+    return;
+  }
 
-  const reason = args.slice(1).join(' ') || 'No reason provided';
+  const reason = args.slice(1).join(' ') || 'no reason given';
 
-  await target.user.send({
-    embeds: [
-      new EmbedBuilder()
-        .setColor(palette.warn)
-        .setAuthor({ name: `warning — ${message.guild.name}`, iconURL: message.guild.iconURL() ?? undefined })
-        .setDescription(`You were warned by **${message.author.username}**.\n**Reason:** ${reason}`)
-        .setTimestamp(),
-    ],
-  }).catch(() => {});
+  await target.user.send(panel({
+    title: 'warning',
+    description: [
+      `**${message.guild.name}**`,
+      `from  ·  ${message.author.username}`,
+      `reason  ·  ${reason}`,
+    ].join('\n'),
+    accent: palette.warn,
+  })).catch(() => {});
 
-  return message.reply({
-    embeds: [
-      new EmbedBuilder()
-        .setColor(palette.warn)
-        .setDescription(`**${target.user.username}** has been warned.\n**Reason:** ${reason}`),
-    ],
-  });
+  await message.reply(ok(message, `**${target.user.username}** warned — ${reason}.`));
 }

@@ -35,7 +35,7 @@ export async function prefix(message) {
 
   collector.on('collect', async (press) => {
     if (press.user.id !== target.id) {
-      return press.reply({ content: 'This is not for you.', ephemeral: true });
+      return press.reply({ content: 'this is not for you.', ephemeral: true });
     }
 
     if (press.customId === 'deny') {
@@ -66,7 +66,7 @@ export async function prefix(message) {
 
   collector.on('end', (_collected, reason) => {
     if (reason === 'time') {
-      msg.edit({ content: 'Proposal timed out.', components: [] }).catch(() => {});
+      msg.edit({ content: 'proposal timed out.', components: [] }).catch(() => {});
     }
   });
 }

@@ -1,5 +1,5 @@
-import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
-import { palette } from '../../lib/theme.js';
+import { PermissionFlagsBits } from 'discord.js';
+import { no, ok } from '../../lib/line.js';
 
 /** `,nick @user <name>` — omit the name to reset. */
 
@@ -7,27 +7,26 @@ export const name = 'nick';
 export const names = ['nickname'];
 
 export async function prefix(message, args) {
-  const err = (text) => message.reply({ embeds: [new EmbedBuilder().setColor(palette.bad).setDescription(text)] });
-
   if (!message.member.permissions.has(PermissionFlagsBits.ManageNicknames)) {
-    return err('You need **Manage Nicknames** permission.');
+    await message.reply(no('you need **manage nicknames** permission.'));
+    return;
   }
 
   const target = message.mentions.members.first();
-  if (!target) return err('Usage: `,nick @user <new nickname>` or `,nick @user` to reset.');
+  if (!target) {
+    await message.reply(no('usage: `,nick @user <name>` — leave the name out to reset.'));
+    return;
+  }
 
-  const newNick = args.slice(1).join(' ').trim() || null;
+  if (!target.manageable) {
+    await message.reply(no('i cannot rename them — check role hierarchy.'));
+    return;
+  }
 
-  if (!target.manageable) return err("I can't change this user's nickname (check role hierarchy).");
+  const wanted = args.slice(1).join(' ').trim() || null;
+  const before = target.nickname || target.user.username;
 
-  const old = target.nickname || target.user.username;
-  await target.setNickname(newNick);
+  await target.setNickname(wanted);
 
-  return message.reply({
-    embeds: [
-      new EmbedBuilder()
-        .setColor(palette.good)
-        .setDescription(`Changed **${target.user.username}**'s nickname.\n**Before:** ${old}\n**After:** ${newNick || target.user.username}`),
-    ],
-  });
+  await message.reply(ok(message, `**${before}** is now **${wanted ?? target.user.username}**.`));
 }
