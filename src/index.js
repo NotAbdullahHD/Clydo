@@ -15,7 +15,7 @@ import {
 import { watch as watchHoneypot } from './lib/honeypot.js';
 import { watch as watchPoj } from './lib/poj.js';
 import { watch as watchSticky } from './lib/sticky.js';
-import { watch as watchLevels } from './lib/levels.js';
+import { watch as watchLevels } from './lib/levelling.js';
 import { watch as watchVoice } from './lib/activity.js';
 import { watch as watchVoicemaster } from './lib/voicemaster.js';
 import { watch as watchVanity } from './lib/vanity.js';

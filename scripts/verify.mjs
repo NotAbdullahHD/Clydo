@@ -67,7 +67,7 @@ const tables = new Set(sql()
   .all()
   .map((row) => row.name));
 
-for (const table of ['paint', 'jail', 'fm', 'afk_pings', 'activity', 'levels', 'config', 'lastfm']) {
+for (const table of ['paint', 'jail', 'fm', 'afk_pings', 'activity', 'levelling', 'levelling_roles', 'levelling_xp', 'config', 'lastfm']) {
   if (!tables.has(table)) problems.push(`table \`${table}\` is missing from the store`);
 }
 

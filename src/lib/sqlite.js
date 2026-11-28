@@ -114,7 +114,26 @@ const schema = `
     PRIMARY KEY (guild_id, message_id)
   ) WITHOUT ROWID;
 
-  CREATE TABLE IF NOT EXISTS levels (
+  DROP TABLE IF EXISTS levels;
+
+  CREATE TABLE IF NOT EXISTS levelling (
+    guild_id TEXT PRIMARY KEY,
+    channel_id TEXT,
+    message TEXT,
+    xp_min INTEGER NOT NULL DEFAULT 15,
+    xp_max INTEGER NOT NULL DEFAULT 25,
+    cooldown INTEGER NOT NULL DEFAULT 60000,
+    enabled INTEGER NOT NULL DEFAULT 1
+  ) WITHOUT ROWID;
+
+  CREATE TABLE IF NOT EXISTS levelling_roles (
+    guild_id TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    role_id TEXT NOT NULL,
+    PRIMARY KEY (guild_id, level)
+  ) WITHOUT ROWID;
+
+  CREATE TABLE IF NOT EXISTS levelling_xp (
     guild_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
     xp INTEGER NOT NULL DEFAULT 0,
