@@ -7,12 +7,17 @@ import {
 import { of as aliasOf } from '../../lib/alias.js';
 import { get as appearance } from '../../lib/appearance.js';
 import { open as openBrowser } from '../../lib/browser.js';
-import { facts, heading, listing, payload, quiet, rule, shell } from '../../lib/card.js';
+import { facts, heading, listing, payload, quiet, rule, shell, text } from '../../lib/card.js';
 import { prefixFor } from '../../lib/prefix.js';
 
 /**
- * /help and ,help — the same card in both places: who slink is, how much of it
- * there is, and a menu that swaps the body to one module's commands.
+ * /help and ,help — one card, laid out like a help centre.
+ *
+ * the home page is three short blocks: what to type, how big the bot is, and the
+ * modules. a module page is a breadcrumb, one line about the module, then the
+ * commands themselves, wrapped a few to a line so a big module does not turn into
+ * a wall. no emoji and no icons — the modules are names, because that is the only
+ * thing they have in common.
  */
 
 export const data = new SlashCommandBuilder()
@@ -22,6 +27,16 @@ export const data = new SlashCommandBuilder()
 export const names = ['h', 'commands'];
 
 const home = 'home';
+
+/** one line per module, so a page reads like a table of contents. */
+const blurbs = {
+  economy: 'orbs, the shop and the daily.',
+  fun: 'games, rates, images and reactions.',
+  honeypot: 'the trap for spam bots.',
+  levelling: 'xp, levels and the reward ladder.',
+  moderation: 'warnings, purges and the mod tools.',
+  utility: 'server info, settings and panels.',
+};
 
 const describe = (client, name) => client.about?.get(name)
   ?? client.commands.get(name)?.data?.description
@@ -39,46 +54,62 @@ function grouped(client) {
   return map;
 }
 
+/** names, wrapped eight to a line — the closest text has to columns. */
+function columns(names, per = 8) {
+  const lines = [];
+
+  for (let offset = 0; offset < names.length; offset += per) {
+    lines.push(names.slice(offset, offset + per).map((name) => `\`${name}\``).join('  '));
+  }
+
+  return lines;
+}
+
 export function build(client, selected = home, look = null, guildId = null) {
   const mark = prefixFor(guildId);
   const modules = grouped(client);
   const total = client.commands.size;
-  const list = [...(modules.get(selected) ?? [])].sort();
   const at = selected === home;
+  const list = [...(modules.get(selected) ?? [])].sort();
+  const order = [...modules.keys()].sort();
+  const page = at ? 1 : order.indexOf(selected) + 2;
 
   const box = shell();
-  heading(box, {
-    title: at ? 'slink help' : `slink help — ${selected}`,
-    note: at
-      ? `${total} commands · ${modules.size} modules · prefix ${mark}`
-      : `${list.length} command${list.length === 1 ? '' : 's'} in this module`,
-    avatar: at ? client.user?.displayAvatarURL({ size: 256 }) : null,
-  });
-  box.addSeparatorComponents(rule());
 
   if (at) {
-    box.addTextDisplayComponents(listing([...modules.entries()]
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([module, names]) => `**${module}**  ·  ${names.length} command${names.length === 1 ? '' : 's'}`)));
-  } else {
-    // a module is a menu, not a manual: names only, one wrapped line of them.
-    box.addTextDisplayComponents(listing([list.map((name) => `\`${name}\``).join('  ')]));
-  }
-
-  if (at && look?.bio) {
+    heading(box, { title: 'slink help centre' });
+    box.addTextDisplayComponents(text('browse the commands, or pick a module to see what is in it.'));
     box.addSeparatorComponents(rule());
-    box.addTextDisplayComponents(quiet(look.bio));
+    box.addTextDisplayComponents(listing([
+      `type \`${mark}help <module>\` for a module, \`${mark}help <command>\` for one`,
+      `latency ${Math.max(0, Math.round(client.ws.ping))}ms  ·  ${total} commands  ·  ${modules.size} modules`,
+    ]));
+    box.addSeparatorComponents(rule());
+    box.addTextDisplayComponents(text('### modules'));
+    box.addTextDisplayComponents(listing(order.map((module) => `${module}  ·  ${(modules.get(module) ?? []).length}`)));
+  } else {
+    heading(box, { title: `help › ${selected}` });
+    box.addTextDisplayComponents(quiet(`${list.length} command${list.length === 1 ? '' : 's'}  ·  ${blurbs[selected] ?? 'commands in this module'}`));
+    box.addSeparatorComponents(rule());
+    box.addTextDisplayComponents(listing(columns(list)));
+    if (!list.length) box.addTextDisplayComponents(quiet('nothing here yet.'));
   }
 
-  box.addTextDisplayComponents(quiet(`use ${mark}help <command> for one line about it`));
+  if (at && look?.bio) box.addTextDisplayComponents(quiet(look.bio));
+
+  box.addTextDisplayComponents(quiet(`page ${page} of ${order.length + 1}  ·  prefix ${mark}  ·  ${mark}help ${at ? '<module>' : '<command>'}`));
 
   const menu = new StringSelectMenuBuilder()
     .setCustomId('help:module')
     .setPlaceholder('pick a module')
     .addOptions(
-      new StringSelectMenuOptionBuilder().setLabel('home').setValue(home),
-      ...[...modules.keys()].sort().map((module) => new StringSelectMenuOptionBuilder()
+      new StringSelectMenuOptionBuilder()
+        .setLabel('home')
+        .setDescription(`${total} commands, ${modules.size} modules`)
+        .setValue(home),
+      ...order.map((module) => new StringSelectMenuOptionBuilder()
         .setLabel(module)
+        .setDescription(`${(modules.get(module) ?? []).length} commands`)
         .setValue(module)),
     );
 
@@ -100,10 +131,10 @@ function detail(client, name, guildId = null) {
   ];
 
   const box = shell();
-  heading(box, { title: `slink help — ${name}` });
+  heading(box, { title: `help › ${name}` });
+  box.addTextDisplayComponents(quiet(module));
   box.addSeparatorComponents(rule());
   box.addTextDisplayComponents(facts([
-    ['module', module],
     ['usage', `\`${usage}\``],
     ['does', describe(client, name) || 'nothing documented'],
     shorts.length ? ['also', shorts.map((short) => `\`${mark}${short}\``).join('  ')] : null,
@@ -121,7 +152,6 @@ function live(message, client, userId, look = null) {
   collector.on('collect', async (press) => {
     await press.update(build(client, press.values?.[0] ?? home, look, message.guildId ?? null));
   });
-
 }
 
 export async function execute(interaction) {
