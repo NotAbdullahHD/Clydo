@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 import { say } from '../../lib/line.js';
 
 /** `,connectfour [@user]` — seven columns, six rows, gravity. */
@@ -78,7 +78,7 @@ export async function prefix(message) {
 
   collector.on('collect', async (press) => {
     if (press.user.id !== players[turn].id) {
-      await press.reply({ content: `it is ${players[turn].username}'s turn.`, ephemeral: true });
+      await press.reply({ content: `it is ${players[turn].username}'s turn.`, flags: MessageFlags.Ephemeral });
       return;
     }
 

@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 
 /**
  * `,lights-out` — turn every light off.
@@ -54,7 +54,7 @@ export async function prefix(message) {
 
   collector.on('collect', async (press) => {
     if (press.user.id !== message.author.id) {
-      await press.reply({ content: 'start your own with `,lights-out`.', ephemeral: true });
+      await press.reply({ content: 'start your own with `,lights-out`.', flags: MessageFlags.Ephemeral });
       return;
     }
 

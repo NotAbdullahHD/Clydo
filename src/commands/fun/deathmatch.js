@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 
 /** `,deathmatch [@user]` — two health bars, three moves, no strategy required. */
 
@@ -30,7 +30,7 @@ export async function prefix(message) {
 
   collector.on('collect', async (press) => {
     if (press.user.id !== message.author.id) {
-      await press.reply({ content: 'this match is not yours.', ephemeral: true });
+      await press.reply({ content: 'this match is not yours.', flags: MessageFlags.Ephemeral });
       return;
     }
 

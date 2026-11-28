@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 
 /** `,russian-roulette` — six chambers. keep pulling and see who wins. */
 
@@ -24,7 +24,7 @@ export async function prefix(message) {
 
   collector.on('collect', async (press) => {
     if (press.user.id !== message.author.id) {
-      await press.reply({ content: 'this one is not yours.', ephemeral: true });
+      await press.reply({ content: 'this one is not yours.', flags: MessageFlags.Ephemeral });
       return;
     }
 

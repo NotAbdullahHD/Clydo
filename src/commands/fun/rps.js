@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 
 /** `,rps` — three buttons, one round, no stakes. */
 
@@ -27,7 +27,7 @@ export async function prefix(message) {
 
   collector.on('collect', async (press) => {
     if (press.user.id !== message.author.id) {
-      await press.reply({ content: 'start your own with `,rps`.', ephemeral: true });
+      await press.reply({ content: 'start your own with `,rps`.', flags: MessageFlags.Ephemeral });
       return;
     }
 

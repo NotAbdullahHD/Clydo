@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 
 /**
  * `,number-slider` — the 3×3 sliding puzzle.
@@ -62,7 +62,7 @@ export async function prefix(message) {
 
   collector.on('collect', async (press) => {
     if (press.user.id !== message.author.id) {
-      await press.reply({ content: 'start your own with `,number-slider`.', ephemeral: true });
+      await press.reply({ content: 'start your own with `,number-slider`.', flags: MessageFlags.Ephemeral });
       return;
     }
 

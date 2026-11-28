@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 
 /** `,2048` — four arrows, one grid, the same game you lose on the tram. */
 
@@ -81,7 +81,7 @@ export async function prefix(message) {
 
   collector.on('collect', async (press) => {
     if (press.user.id !== message.author.id) {
-      await press.reply({ content: 'start your own with `,2048`.', ephemeral: true });
+      await press.reply({ content: 'start your own with `,2048`.', flags: MessageFlags.Ephemeral });
       return;
     }
 

@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 
 /** `,memory-game` — sixteen cards, eight pairs, and your memory on the spot. */
 
@@ -41,7 +41,7 @@ export async function prefix(message) {
 
   collector.on('collect', async (press) => {
     if (press.user.id !== message.author.id) {
-      await press.reply({ content: 'start your own with `,memory-game`.', ephemeral: true });
+      await press.reply({ content: 'start your own with `,memory-game`.', flags: MessageFlags.Ephemeral });
       return;
     }
 
