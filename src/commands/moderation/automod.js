@@ -1,9 +1,9 @@
 import { PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { shape } from '../../lib/bridge.js';
-import { facts, heading, payload, quiet, rule, shell, simple } from '../../lib/card.js';
+import { facts, heading, payload, quiet, rule, shell } from '../../lib/card.js';
 import { set } from '../../lib/config.js';
+import { no, ok } from '../../lib/line.js';
 import { blank, settings } from '../../lib/automod.js';
-import { palette } from '../../lib/theme.js';
 
 /**
  * `,automod` — three filters, one action each.
@@ -52,7 +52,7 @@ async function status(message) {
 
 export async function prefix(message, args) {
   if (!message.member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-    await message.reply(simple({ accent: palette.bad, title: 'automod', message: 'you need manage server for that.' }));
+    await message.reply(no('you need manage server for that.'));;
     return;
   }
 
@@ -66,13 +66,13 @@ export async function prefix(message, args) {
 
   if (head === 'off') {
     await set(message.guild.id, 'automod', { invites: false, spam: false, caps: false });
-    await message.reply(simple({ accent: palette.good, title: 'automod', message: 'all three filters off.' }));
+    await message.reply(ok(message, 'all three filters off.'));;
     return;
   }
 
   if (head === 'on') {
     await set(message.guild.id, 'automod', blank());
-    await message.reply(simple({ accent: palette.good, title: 'automod', message: 'all three filters on.' }));
+    await message.reply(ok(message, 'all three filters on.'));;
     return;
   }
 
@@ -80,17 +80,9 @@ export async function prefix(message, args) {
     const on = args[1]?.toLowerCase() !== 'off';
 
     await set(message.guild.id, 'automod', { ...state, [head]: on });
-    await message.reply(simple({
-      accent: palette.good,
-      title: 'automod',
-      message: `${head} filter ${on ? 'on' : 'off'}.`,
-    }));
+    await message.reply(ok(message, `${head} filter ${on ? 'on' : 'off'}.`));;
     return;
   }
 
-  await message.reply(simple({
-    accent: palette.bad,
-    title: 'automod',
-    message: 'usage — `,automod <invites|spam|caps> [on|off]`, `,automod on`, `,automod off`',
-  }));
+  await message.reply(no('usage — `,automod <invites|spam|caps> [on|off]`, `,automod on`, `,automod off`'));;
 }

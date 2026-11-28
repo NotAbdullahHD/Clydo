@@ -1,8 +1,7 @@
-import { EmbedBuilder } from 'discord.js';
 import { get } from '../../lib/family.js';
-import { palette } from '../../lib/theme.js';
+import { panel } from '../../lib/theme.js';
 
-/** `,tree` — partner and children for you or a mention. */
+/** `,tree` — partner, parent and children for you or a mention. */
 
 export const name = 'tree';
 
@@ -10,14 +9,21 @@ export async function prefix(message) {
   const user = message.mentions.users.first() ?? message.author;
   const data = await get(user.id);
 
-  const partner = data.partnerId ? `<@${data.partnerId}>` : 'None';
-  const children = data.children.length > 0 ? data.children.map((id) => `<@${id}>`).join(', ') : 'None';
+  const partner = data.partnerId ? `<@${data.partnerId}>` : 'none';
+  const parent = data.parent ? `<@${data.parent}>` : 'none';
+  const children = data.children.length ? data.children.map((id) => `<@${id}>`).join(', ') : 'none';
 
-  const embed = new EmbedBuilder()
-    .setTitle('family tree')
-    .setDescription(`**Partner:** ${partner}\n**Children:** ${children}`)
-    .setColor(palette.recessed)
-    .setFooter({ text: 'family system' });
-
-  await message.reply({ embeds: [embed] });
+  await message.reply({
+    embeds: [panel({
+      title: 'family tree',
+      description: [
+        `-# ${user.username}`,
+        '',
+        `partner  ·  ${partner}`,
+        `parent  ·  ${parent}`,
+        `children  ·  ${children}`,
+      ].join('\n'),
+    })],
+    allowedMentions: { parse: [] },
+  });
 }

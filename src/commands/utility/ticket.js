@@ -1,10 +1,10 @@
 import { PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { shape } from '../../lib/bridge.js';
-import { facts, heading, payload, rule, shell, simple } from '../../lib/card.js';
+import { facts, heading, payload, rule, shell } from '../../lib/card.js';
 import { confirm } from '../../lib/confirm.js';
 import { set } from '../../lib/config.js';
+import { no, ok, say } from '../../lib/line.js';
 import { panel, settings } from '../../lib/tickets.js';
-import { palette } from '../../lib/theme.js';
 
 /**
  * `,ticket setup #channel` — one panel, private threads.
@@ -51,7 +51,7 @@ export async function prefix(message, args) {
 
   if (head === 'close') {
     if (!message.channel.isThread()) {
-      await message.reply(simple({ accent: palette.bad, title: 'ticket', message: 'this is not a ticket thread.' }));
+      await message.reply(no('this is not a ticket thread.'));;
       return;
     }
 
@@ -61,7 +61,7 @@ export async function prefix(message, args) {
       detail: 'it is locked and archived, not deleted.',
       yes: 'close',
       onConfirm: async (press) => {
-        await press.editReply(simple({ accent: palette.panel, title: 'ticket', note: message.author.username, message: 'closing this thread.' }));
+        await press.editReply(say('closing this thread.'));;
         await message.channel.setLocked(true).catch(() => {});
         await message.channel.setArchived(true).catch(() => {});
       },
@@ -70,7 +70,7 @@ export async function prefix(message, args) {
   }
 
   if (!message.member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-    await message.reply(simple({ accent: palette.bad, title: 'ticket', message: 'you need manage server for that.' }));
+    await message.reply(no('you need manage server for that.'));;
     return;
   }
 
@@ -81,7 +81,7 @@ export async function prefix(message, args) {
 
   if (head === 'off') {
     await set(message.guild.id, 'tickets', { channelId: null, panelId: null });
-    await message.reply(simple({ accent: palette.good, title: 'ticket', message: 'ticket panel off.' }));
+    await message.reply(ok(message, 'ticket panel off.'));;
     return;
   }
 
@@ -96,7 +96,7 @@ export async function prefix(message, args) {
     const sent = await channel.send(panel());
     await set(message.guild.id, 'tickets', { channelId: channel.id, panelId: sent.id });
 
-    await message.reply(simple({ accent: palette.good, title: 'ticket', message: `panel posted in <#${channel.id}>.` }));
+    await message.reply(ok(message, `panel posted in <#${channel.id}>.`));;
     return;
   }
 

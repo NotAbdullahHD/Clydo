@@ -1,7 +1,6 @@
-import { simple } from '../../lib/card.js';
 import { confirm } from '../../lib/confirm.js';
 import { get, save } from '../../lib/family.js';
-import { palette } from '../../lib/theme.js';
+import { no, say } from '../../lib/line.js';
 
 /** `,disown @child` — remove a child from your family, after asking. */
 
@@ -11,14 +10,14 @@ export async function prefix(message) {
   const target = message.mentions.users.first();
 
   if (!target) {
-    await message.reply(simple({ accent: palette.bad, title: 'disown', message: 'mention a child to disown.' }));
+    await message.reply(no('mention a child to disown.'));;
     return;
   }
 
   const authorData = await get(message.author.id);
 
   if (!authorData.children.includes(target.id)) {
-    await message.reply(simple({ accent: palette.bad, title: 'disown', message: 'that user is not your child.' }));
+    await message.reply(no('that user is not your child.'));;
     return;
   }
 
@@ -43,11 +42,7 @@ export async function prefix(message) {
       await save(childData);
 
       await press.editReply({
-        ...simple({
-          title: 'disown',
-          note: message.author.username,
-          message: `**${target.username}** is no longer part of your family.`,
-        }),
+        ...say(`**${target.username}** is no longer part of your family.`),
         allowedMentions: { parse: [] },
       });
     },

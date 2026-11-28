@@ -1,6 +1,7 @@
 import { PermissionFlagsBits } from 'discord.js';
-import { heading, payload, quiet, rule, shell, simple, text } from '../../lib/card.js';
+import { heading, payload, quiet, rule, shell, text } from '../../lib/card.js';
 import { confirm } from '../../lib/confirm.js';
+import { no } from '../../lib/line.js';
 import { palette } from '../../lib/theme.js';
 
 /** `,purge 1-100` — bulk delete, and it asks before it does. */
@@ -12,22 +13,14 @@ const maxAgeDays = 14;
 
 export async function prefix(message, args) {
   if (!message.member.permissions.has(PermissionFlagsBits.ManageMessages)) {
-    await message.reply(simple({
-      accent: palette.bad,
-      title: 'purge',
-      message: 'you need manage messages for that.',
-    }));
+    await message.reply(no('you need manage messages for that.'));;
     return;
   }
 
   const amount = Number(args[0]);
 
   if (!Number.isInteger(amount) || amount < 1 || amount > 100) {
-    await message.reply(simple({
-      accent: palette.bad,
-      title: 'purge',
-      message: 'usage — `,purge 1-100`',
-    }));
+    await message.reply(no('usage — `,purge 1-100`'));;
     return;
   }
 

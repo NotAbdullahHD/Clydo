@@ -1,42 +1,37 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, EmbedBuilder } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
 import { get, save } from '../../lib/family.js';
-import { palette } from '../../lib/theme.js';
+import { no, say } from '../../lib/line.js';
+import { palette, panel } from '../../lib/theme.js';
 
 /** `,adopt` — the standalone version, which requires being married first. */
-
-const ok = (desc) => new EmbedBuilder().setColor(palette.good).setDescription(desc);
-const fail = (desc) => new EmbedBuilder().setColor(palette.bad).setDescription(desc);
 
 export const name = 'adopt';
 
 export async function prefix(message) {
   const target = message.mentions.users.first();
 
-  if (!target) return message.reply({ embeds: [fail('mention someone to adopt.')] });
-  if (target.id === message.author.id) return message.reply({ embeds: [fail("you can't adopt yourself.")] });
+  if (!target) return message.reply(no('mention someone to adopt.'));
+  if (target.id === message.author.id) return message.reply(no('you cannot adopt yourself.'));
 
   const authorData = await get(message.author.id);
-  if (!authorData.partnerId) return message.reply({ embeds: [fail('you must be married to adopt.')] });
-  if (authorData.children.includes(target.id)) {
-    return message.reply({ embeds: [fail('they are already your child.')] });
-  }
+  if (!authorData.partnerId) return message.reply(no('you have to be married to adopt.'));
+  if (authorData.children.includes(target.id)) return message.reply(no('they are already your child.'));
 
   const childData = await get(target.id);
-  if (childData.parent) return message.reply({ embeds: [fail('they already have a parent.')] });
+  if (childData.parent) return message.reply(no('they already have a parent.'));
 
   const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('accept').setLabel('Join Family').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId('deny').setLabel('No thanks').setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId('accept').setLabel('join').setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId('deny').setLabel('no thanks').setStyle(ButtonStyle.Danger),
   );
 
   const msg = await message.channel.send({
     content: `${target}`,
-    embeds: [
-      new EmbedBuilder()
-        .setColor(palette.panel)
-        .setAuthor({ name: `${message.author.username} wants to adopt you`, iconURL: message.author.displayAvatarURL() })
-        .setDescription(`${target}, do you accept?`),
-    ],
+    embeds: [panel({
+      title: 'adoption',
+      description: `**${message.author.username}**  ·  wants to adopt you\n\n${target}, do you accept?`,
+      accent: palette.panel,
+    })],
     components: [row],
   });
 
@@ -44,7 +39,8 @@ export async function prefix(message) {
 
   collector.on('collect', async (press) => {
     if (press.user.id !== target.id) {
-      return press.reply({ content: "this isn't for you.", ephemeral: true });
+      await press.reply(say('this adoption is not yours.'));
+      return;
     }
 
     if (press.customId === 'accept') {
@@ -60,9 +56,17 @@ export async function prefix(message) {
         await save(partnerData);
       }
 
-      await press.update({ embeds: [ok(`**${target.username}** joined your family.`)], components: [] });
+      await press.update({
+        content: '',
+        embeds: [panel({
+          title: 'adopted',
+          description: `**${target.username}** joined the family.`,
+          accent: palette.good,
+        })],
+        components: [],
+      });
     } else {
-      await press.update({ embeds: [fail(`**${target.username}** declined.`)], components: [] });
+      await press.update(no(`**${target.username}** declined.`));
     }
   });
 

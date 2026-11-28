@@ -1,7 +1,6 @@
-import { simple } from '../../lib/card.js';
 import { confirm } from '../../lib/confirm.js';
 import { get, save } from '../../lib/family.js';
-import { palette } from '../../lib/theme.js';
+import { no, say } from '../../lib/line.js';
 
 /** `,divorce` — end the marriage for both sides, after asking. */
 
@@ -11,7 +10,7 @@ export async function prefix(message) {
   const data = await get(message.author.id);
 
   if (!data.partnerId) {
-    await message.reply(simple({ accent: palette.bad, title: 'divorce', message: 'you are not married.' }));
+    await message.reply(no('you are not married.'));;
     return;
   }
 
@@ -33,7 +32,7 @@ export async function prefix(message) {
       await save(theirs);
 
       await press.editReply({
-        ...simple({ title: 'divorce', note: message.author.username, message: `you divorced <@${partnerId}>.` }),
+        ...say(`you divorced <@${partnerId}>.`),
         allowedMentions: { parse: [] },
       });
     },

@@ -1,10 +1,9 @@
 import { PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import { shape } from '../../lib/bridge.js';
-import { facts, heading, listing, payload, quiet, rule, shell, simple } from '../../lib/card.js';
+import { facts, heading, listing, payload, quiet, rule, shell } from '../../lib/card.js';
 import { patch } from '../../lib/config.js';
-import { oops } from '../../lib/line.js';
+import { no, ok, oops } from '../../lib/line.js';
 import { blocker, emojiKey, limit, settings } from '../../lib/roles.js';
-import { palette } from '../../lib/theme.js';
 
 /**
  * `,roles auto @role` — roles on join, and roles from a reaction.
@@ -94,7 +93,7 @@ async function status(message) {
 
 export async function prefix(message, args) {
   if (!message.member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-    await message.reply(simple({ accent: palette.bad, title: 'roles', message: 'you need manage server for that.' }));
+    await message.reply(no('you need manage server for that.'));;
     return;
   }
 
@@ -111,35 +110,35 @@ export async function prefix(message, args) {
 
     if (sub === 'off') {
       await patch(message.guild.id, 'roles', { ...state, auto: [] });
-      await message.reply(simple({ accent: palette.good, title: 'roles', message: 'autoroles cleared.' }));
+      await message.reply(ok(message, 'autoroles cleared.'));;
       return;
     }
 
     const role = message.mentions.roles.first();
 
     if (!role) {
-      await message.reply(simple({ accent: palette.bad, title: 'roles', message: usage }));
+      await message.reply(no(usage));;
       return;
     }
 
     if (sub === 'remove') {
       await patch(message.guild.id, 'roles', { ...state, auto: state.auto.filter((id) => id !== role.id) });
-      await message.reply(simple({ accent: palette.good, title: 'roles', message: `<@&${role.id}> is no longer given on join.` }));
+      await message.reply(ok(message, `<@&${role.id}> is no longer given on join.`));;
       return;
     }
 
     if (state.auto.includes(role.id)) {
-      await message.reply(simple({ accent: palette.bad, title: 'roles', message: 'that role is already an autorole.' }));
+      await message.reply(no('that role is already an autorole.'));;
       return;
     }
 
     if (state.auto.length >= limit.auto) {
-      await message.reply(simple({ accent: palette.bad, title: 'roles', message: `an autorole list stops at ${limit.auto}.` }));
+      await message.reply(no(`an autorole list stops at ${limit.auto}.`));;
       return;
     }
 
     await patch(message.guild.id, 'roles', { ...state, auto: [...state.auto, role.id] });
-    await message.reply(simple({ accent: palette.good, title: 'roles', message: `new members get <@&${role.id}>.` }));
+    await message.reply(ok(message, `new members get <@&${role.id}>.`));;
     return;
   }
 
@@ -150,7 +149,7 @@ export async function prefix(message, args) {
     const raw = rest[1];
 
     if (!messageId || !raw) {
-      await message.reply(simple({ accent: palette.bad, title: 'roles', message: usage }));
+      await message.reply(no(usage));;
       return;
     }
 
@@ -160,26 +159,26 @@ export async function prefix(message, args) {
       const next = state.reactions.filter((entry) => !(entry.messageId === messageId && entry.emoji === key));
 
       if (next.length === state.reactions.length) {
-        await message.reply(simple({ accent: palette.bad, title: 'roles', message: 'that binding does not exist.' }));
+        await message.reply(no('that binding does not exist.'));;
         return;
       }
 
       await patch(message.guild.id, 'roles', { ...state, reactions: next });
-      await message.reply(simple({ accent: palette.good, title: 'roles', message: 'binding removed.' }));
+      await message.reply(ok(message, 'binding removed.'));;
       return;
     }
 
     const role = message.mentions.roles.first();
 
     if (!role) {
-      await message.reply(simple({ accent: palette.bad, title: 'roles', message: usage }));
+      await message.reply(no(usage));;
       return;
     }
 
     const target = await message.channel.messages.fetch(messageId).catch(() => null);
 
     if (!target) {
-      await message.reply(simple({ accent: palette.bad, title: 'roles', message: 'i cannot see that message in this channel.' }));
+      await message.reply(no('i cannot see that message in this channel.'));;
       return;
     }
 
@@ -191,12 +190,12 @@ export async function prefix(message, args) {
     }
 
     if (state.reactions.length >= limit.reactions) {
-      await message.reply(simple({ accent: palette.bad, title: 'roles', message: `a server stops at ${limit.reactions} reaction roles.` }));
+      await message.reply(no(`a server stops at ${limit.reactions} reaction roles.`));;
       return;
     }
 
     if (state.reactions.some((entry) => entry.messageId === messageId && entry.emoji === key)) {
-      await message.reply(simple({ accent: palette.bad, title: 'roles', message: 'that emoji is already bound on that message.' }));
+      await message.reply(no('that emoji is already bound on that message.'));;
       return;
     }
 
@@ -213,11 +212,7 @@ export async function prefix(message, args) {
 
     await target.react(raw).catch(() => {});
 
-    await message.reply(simple({
-      accent: palette.good,
-      title: 'roles',
-      message: `${raw} on that message now gives <@&${role.id}>.`,
-    }));
+    await message.reply(ok(message, `${raw} on that message now gives <@&${role.id}>.`));;
     return;
   }
 

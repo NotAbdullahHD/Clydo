@@ -11,7 +11,6 @@ import {
   remove,
   set,
 } from '../../lib/honeypot.js';
-import { simple } from '../../lib/card.js';
 import { confirm } from '../../lib/confirm.js';
 import { prefix as prefixChar } from '../../lib/prefix.js';
 import { block, datapoint, panel, palette } from '../../lib/theme.js';
@@ -189,12 +188,7 @@ export async function prefix(message, args) {
       yes: 'disable',
       onConfirm: async (press) => {
         await remove(message.guild, current);
-        await press.editReply(simple({
-          accent: palette.good,
-          title: 'honeypot',
-          note: 'disabled',
-          message: 'trap disabled and the channel removed.',
-        }));
+        await press.editReply(ok(message, 'trap disabled and the channel removed.'));;
       },
     });
     return;
