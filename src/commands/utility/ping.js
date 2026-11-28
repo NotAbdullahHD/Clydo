@@ -1,5 +1,5 @@
 import { SlashCommandBuilder } from 'discord.js';
-import { datapoint, block, panel, marks } from '../../lib/theme.js';
+import { datapoint, block, panel } from '../../lib/theme.js';
 
 export const data = new SlashCommandBuilder()
   .setName('ping')
@@ -27,8 +27,6 @@ export async function execute(interaction) {
         description: block(
           datapoint('roundtrip', `${roundtrip}ms`),
           datapoint('gateway', `${gateway}ms`),
-          '',
-          `\`${marks.accent}\` alive`,
         ),
       }),
     ],

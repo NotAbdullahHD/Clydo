@@ -12,21 +12,21 @@ export async function prefix(message) {
 
   if (!target) return message.reply('Please mention someone to marry.');
   if (target.id === author.id) return message.reply("You can't marry yourself.");
-  if (target.bot) return message.reply("You can't marry a bot.");
+  if (target.bot) return message.reply('bots are not marrying age.');
 
   const authorData = await get(author.id);
   const targetData = await get(target.id);
 
-  if (authorData.partnerId) return message.reply('You are already married!');
-  if (targetData.partnerId) return message.reply(`${target.username} is already married!`);
+  if (authorData.partnerId) return message.reply('you are already married.');
+  if (targetData.partnerId) return message.reply(`${target.username} is already married.`);
 
   const embed = new EmbedBuilder()
-    .setDescription(`💍 **${target.username}**, **${author.username}** has proposed to you!\nDo you accept?`)
+    .setDescription(`**${author.username}**  ·  wants to marry you\n\n${target}, do you accept?`)
     .setColor(palette.panel);
 
   const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('accept').setLabel('Yes').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId('deny').setLabel('No').setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId('accept').setLabel('accept').setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId('deny').setLabel('decline').setStyle(ButtonStyle.Danger),
   );
 
   const msg = await message.reply({ content: `${target}`, embeds: [embed], components: [row] });
@@ -39,7 +39,7 @@ export async function prefix(message) {
     }
 
     if (press.customId === 'deny') {
-      await press.update({ content: '💔 Proposal denied.', components: [], embeds: [] });
+      await press.update({ content: 'proposal declined.', components: [], embeds: [] });
       return collector.stop();
     }
 
@@ -54,7 +54,7 @@ export async function prefix(message) {
         content: null,
         embeds: [
           new EmbedBuilder()
-            .setDescription(`❤️ **${author.username}** and **${target.username}** are now married!`)
+            .setDescription(`**${author.username}** and **${target.username}** are married.`)
             .setColor(palette.panel),
         ],
         components: [],

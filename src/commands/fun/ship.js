@@ -1,6 +1,6 @@
 import { AttachmentBuilder } from 'discord.js';
 import { loadAvatar, render } from '../../lib/ship-card.js';
-import { block, marks, panel } from '../../lib/theme.js';
+import { block, panel } from '../../lib/theme.js';
 
 /** `,ship <@user> [@user]` — a compatibility score for two people. */
 
@@ -64,8 +64,8 @@ export async function prefix(message, args) {
         panel({
           title: 'ship',
           description: block(
-            `${marks.accent} who am i shipping?`,
-            `${marks.accent} \`,ship @user\` pairs them with you — \`,ship @one @two\` pairs two people.`,
+            'who am i shipping?',
+            '`,ship @user` pairs them with you  ·  `,ship @one @two` pairs two people.',
           ),
         }),
       ],

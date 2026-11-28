@@ -60,7 +60,7 @@ export async function prefix(message) {
         await save(partnerData);
       }
 
-      await press.update({ embeds: [ok(`👶 **${target.username}** joined your family!`)], components: [] });
+      await press.update({ embeds: [ok(`**${target.username}** joined your family.`)], components: [] });
     } else {
       await press.update({ embeds: [fail(`**${target.username}** declined.`)], components: [] });
     }
