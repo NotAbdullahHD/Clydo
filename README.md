@@ -270,6 +270,14 @@ bot.
 older installs kept `data/*.json`. on first boot those files are imported once,
 then renamed `.migrated` — the old data is lifted in, not thrown away.
 
+`MONGO_URI` is optional and turns on an off-site copy: every `SNAPSHOT_MINUTES`
+(default 30, `0` disables), and once more on SIGTERM/SIGINT, every table is
+mirrored into that database as one document per collection (`_id: 'latest'`,
+plus a `meta` summary). sqlite stays the only thing the bot reads — the copy is
+for restores, so a panel reinstall or a dead node costs a restore, not the data.
+a document is capped at 12mb, and anything beyond that is counted in `dropped`
+rather than silently trimming the copy.
+
 ## snipes and sobs
 
 both are memory-shaped features with one exception: sob counts are written to

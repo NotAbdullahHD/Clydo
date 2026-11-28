@@ -41,6 +41,7 @@ import { watch as watchRoles } from './lib/roles.js';
 import { watch as watchStarboard } from './lib/starboard.js';
 import { watch as watchTickets } from './lib/tickets.js';
 import { watch as watchWelcome } from './lib/welcome.js';
+import { start as startSnapshots, stop as stopSnapshots } from './lib/snapshot.js';
 import { panel } from './lib/theme.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -146,6 +147,23 @@ if (holder) {
 }
 
 process.on('exit', release);
+
+/**
+ * a panel stop sends SIGTERM and kills whatever is still running shortly after,
+ * so the shutdown copy has a budget rather than an open-ended wait.
+ */
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, async () => {
+    log(`${signal.toLowerCase()} — one last copy, then stopping.`);
+    await Promise.race([
+      stopSnapshots(log),
+      new Promise((resolve) => setTimeout(resolve, 8_000)),
+    ]);
+
+    release();
+    process.exit(0);
+  });
+}
 
 // sqlite is the store now. json files from the mongo era are lifted in once,
 // then parked as *.migrated so a restart cannot import them over live data.
@@ -284,6 +302,7 @@ client.once(Events.ClientReady, async (ready) => {
   log(`online as ${ready.user.tag}.`);
   await validateEmoji(client, log);
   startReminders(client, log);
+  startSnapshots(log);
   log('counts: data/slink.db.');
   log(presenceIntent ? 'presence intent: on.' : 'presence intent: off.');
   log(membersIntent ? 'members intent: on.' : 'members intent: off — welcome, autoroles and member logs wait for it.');

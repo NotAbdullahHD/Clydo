@@ -157,7 +157,21 @@ for (const file of files) {
 
 log('shape: payloads, receipts and flags ok');
 
-/** 7 — the gateway, when the network allows it. */
+/**
+ * 7 — the off-site copy must stay inert without a uri, so `verify` can never
+ * write to somebody's atlas cluster.
+ */
+const snapshot = await import('../src/lib/snapshot.js');
+const hadUri = process.env.MONGO_URI;
+delete process.env.MONGO_URI;
+
+if (await snapshot.save('verify') !== null) problems.push('snapshot wrote without a MONGO_URI');
+if (snapshot.status().enabled) problems.push('snapshot reports itself enabled without a MONGO_URI');
+
+if (hadUri) process.env.MONGO_URI = hadUri;
+log('snapshot: inert without a uri');
+
+/** 8 — the gateway, when the network allows it. */
 try {
   const ping = performance.now();
   const response = await fetch('https://discord.com/api/v10/gateway', { signal: AbortSignal.timeout(5000) });
