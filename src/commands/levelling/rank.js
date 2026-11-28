@@ -4,15 +4,18 @@ import { profile, rewards } from '../../lib/levelling.js';
 import { palette, panel } from '../../lib/theme.js';
 
 /**
- * `,rank` — a card with three lines and one picture.
+ * `,rank` — slink's own take on the level card.
  *
- * the picture is the bar, nothing else: level, xp, rank and the next role are
- * text, because they change every message and a canvas full of text goes stale
- * the moment the font on the host does.
+ * the reference bot puts four lines of plain text beside a bar. this keeps the
+ * bar but frames it the way every other slink card is framed: a `##` heading, a
+ * quiet line of numbers under it, then the one thing a level card is for — how
+ * far the next level is. the share of the server is ours; nobody else prints it.
  */
 
 export const name = 'rank';
 export const names = ['lvl'];
+
+const percent = (value) => `${value.toLocaleString('en-US')}`;
 
 export async function prefix(message, args) {
   if (!message.guild) return;
@@ -29,16 +32,17 @@ export async function prefix(message, args) {
   const role = upcoming ? message.guild.roles.cache.get(upcoming.roleId) : null;
 
   const lines = [
-    `**level ${state.level}**  ·  ${state.xp.toLocaleString('en-US')} xp  ·  rank #${state.rank}`,
-    `${state.into.toLocaleString('en-US')} / ${state.span.toLocaleString('en-US')} xp to level ${state.level + 1}`,
+    `## level ${state.level}`,
+    `-# ${percent(state.xp)} xp  ·  rank #${state.rank}  ·  top ${state.share}% of ${state.counted || 1}`,
+    '',
+    state.span > 0
+      ? `${percent(state.into)} / ${percent(state.span)} xp to level ${state.level + 1}  ·  ${state.percent}%`
+      : 'the top of the ladder.',
   ];
 
-  if (role) lines.push(`next role: **@${role.name}** at level ${upcoming.level}`);
+  if (role) lines.push(`next role  ·  **@${role.name}** at level ${upcoming.level}`);
 
-  const embed = panel({
-    description: lines.join('\n'),
-    accent: palette.panel,
-  })
+  const embed = panel({ description: lines.join('\n'), accent: palette.panel })
     .setAuthor({
       name: (member?.displayName ?? user.username).toLowerCase(),
       iconURL: user.displayAvatarURL({ size: 128 }),

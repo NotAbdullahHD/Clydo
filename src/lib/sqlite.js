@@ -121,9 +121,18 @@ const schema = `
     channel_id TEXT,
     message TEXT,
     xp_min INTEGER NOT NULL DEFAULT 15,
-    xp_max INTEGER NOT NULL DEFAULT 25,
+    xp_max INTEGER NOT NULL DEFAULT 40,
     cooldown INTEGER NOT NULL DEFAULT 60000,
-    enabled INTEGER NOT NULL DEFAULT 1
+    enabled INTEGER NOT NULL DEFAULT 1,
+    curve TEXT NOT NULL DEFAULT 'linear',
+    multiplier REAL NOT NULL DEFAULT 1
+  ) WITHOUT ROWID;
+
+  CREATE TABLE IF NOT EXISTS levelling_blacklist (
+    guild_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    target_id TEXT NOT NULL,
+    PRIMARY KEY (guild_id, kind, target_id)
   ) WITHOUT ROWID;
 
   CREATE TABLE IF NOT EXISTS levelling_roles (
@@ -202,6 +211,29 @@ const schema = `
   CREATE INDEX IF NOT EXISTS reminders_at ON reminders (at);
 `;
 
+/**
+ * columns that arrived after a table was already on somebody's disk.
+ *
+ * `CREATE TABLE IF NOT EXISTS` never adds one, so the store checks what it has
+ * and alters the difference on boot.
+ */
+const additions = {
+  levelling: {
+    curve: "TEXT NOT NULL DEFAULT 'linear'",
+    multiplier: 'REAL NOT NULL DEFAULT 1',
+  },
+};
+
+function migrate(handle) {
+  for (const [table, columns] of Object.entries(additions)) {
+    const have = new Set(handle.prepare(`PRAGMA table_info(${table})`).all().map((row) => row.name));
+
+    for (const [column, definition] of Object.entries(columns)) {
+      if (!have.has(column)) handle.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
+  }
+}
+
 let database = null;
 
 /** open (and create) the store. safe to call more than once. */
@@ -212,6 +244,7 @@ export function open() {
 
   database = new DatabaseSync(file());
   database.exec(schema);
+  migrate(database);
 
   return database;
 }

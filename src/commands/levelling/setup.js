@@ -1,15 +1,16 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from 'discord.js';
 import { heading, payload, quiet, rule, shell, text } from '../../lib/card.js';
-import { say } from '../../lib/line.js';
+import { no, ok, say } from '../../lib/line.js';
+import { allows, refusal } from '../../lib/perms.js';
 import * as store from '../../lib/levelling.js';
-import { palette } from '../../lib/theme.js';
+import { palette, panel } from '../../lib/theme.js';
 
 /**
- * `,levelling setup` — the panel.
+ * `,levelling` — the panel and everything that configures it.
  *
- * one card, four buttons, and every question asked in chat the way the reference
- * bot asks them: a numbered question, type the answer, the card behind it
- * redraws. nothing is written until the answer parses, so a typo changes nothing.
+ * setup opens the card; the rest are one-line settings changes for people who
+ * would rather type than click: config, test, addxp, removexp, resetxp,
+ * reset all and blacklist.
  */
 
 export const name = 'levelling';
@@ -24,6 +25,14 @@ const button = (customId, label, style = ButtonStyle.Secondary) => new ButtonBui
 
 const row = (buttons) => new ActionRowBuilder().addComponents(...buttons.filter(Boolean));
 
+const usage = [
+  '`levelling setup`  ·  the panel',
+  '`levelling config`  ·  what it is set to, or `config xp 15 40`, `config cooldown 60`, `config curve linear|exponential|flat`, `config multiplier 1.5`, `config channel #here|none`, `config message <text>`, `config on|off`',
+  '`levelling test`  ·  send the level up message here',
+  '`levelling addxp @user 50`  ·  `removexp`  ·  `resetxp @user`  ·  `reset all`',
+  '`levelling blacklist add #channel|@user|@role`  ·  `remove`  ·  `list`',
+].join('\n');
+
 /* ── views ────────────────────────────────────────────────── */
 
 function mainView(guild) {
@@ -37,7 +46,7 @@ function mainView(guild) {
   });
 
   box.addTextDisplayComponents(text('configure your levelling settings, custom level up announcement message, and rewards below.'));
-  box.addTextDisplayComponents(quiet(`${settings.xpMin}–${settings.xpMax} xp a message  ·  ${settings.channelId ? `<#${settings.channelId}>` : 'announces where it happened'}  ·  ${settings.enabled ? 'on' : 'off'}`));
+  box.addTextDisplayComponents(quiet(`${settings.xpMin}–${settings.xpMax} xp a message  ·  ${settings.curve}  ·  ${settings.channelId ? `<#${settings.channelId}>` : 'announces where it happened'}  ·  ${settings.enabled ? 'on' : 'off'}`));
   box.addSeparatorComponents(rule());
   box.addActionRowComponents(row([
     button(custom('config', guild.id), 'levelling config'),
@@ -59,6 +68,8 @@ function configView(guild) {
     `announcement channel  ·  ${settings.channelId ? `<#${settings.channelId}>` : 'the active channel'}`,
     `xp per message  ·  ${settings.xpMin}–${settings.xpMax}`,
     `cooldown  ·  ${Math.round(settings.cooldown / 1000)}s`,
+    `curve  ·  ${settings.curve}  ·  ${store.curves[settings.curve]?.note ?? ''}`,
+    `multiplier  ·  ${settings.multiplier}×`,
     `status  ·  ${settings.enabled ? 'on' : 'off'}`,
   ].join('\n')));
 
@@ -122,7 +133,6 @@ function savedView(guild, user) {
 
 /* ── questions ────────────────────────────────────────────── */
 
-/** ask in chat, wait for this person, return their message or null. */
 async function ask(press, prompt, first = true) {
   const content = { content: prompt, flags: MessageFlags.Ephemeral };
 
@@ -158,16 +168,13 @@ const asRole = (guild, input) => {
     ?? null;
 };
 
-/* ── the command ──────────────────────────────────────────── */
+/** who the command is aimed at: a mention, an id, or the author. */
+const asUser = (message, value) => message.mentions.users.first()
+  ?? (value && /^\d{17,20}$/.test(value) ? message.client.users.cache.get(value) ?? { id: value, username: value } : null);
 
-export async function prefix(message, args) {
-  if (!message.guild) return;
+/* ── the panel ────────────────────────────────────────────── */
 
-  if ((args[0] ?? '').toLowerCase() !== 'setup') {
-    await message.reply(say('usage: `,levelling setup` — settings, the level up message and the rewards in one panel.'));
-    return;
-  }
-
+async function panelCommand(message) {
   const guild = message.guild;
   const sent = await message.reply(mainView(guild));
   const collector = sent.createMessageComponentCollector({ time: 10 * 60_000 });
@@ -226,7 +233,7 @@ export async function prefix(message, args) {
         }
 
         case 'xp': {
-          const answer = await ask(press, 'question 1/1: how much xp is a message worth? a range like 15-25, or one number.');
+          const answer = await ask(press, 'question 1/1: how much xp is a message worth? a range like 15-40, or one number.');
           if (!answer) {
             await press.editReply('no answer — nothing changed.');
             return;
@@ -361,4 +368,270 @@ export async function prefix(message, args) {
       console.warn('[slink] levelling setup skipped —', error?.message ?? error);
     }
   });
+}
+
+/* ── typed settings ───────────────────────────────────────── */
+
+async function configCommand(message, args) {
+  const guild = message.guild;
+  const key = (args[0] ?? '').toLowerCase();
+  const settings = store.config(guild.id);
+
+  if (!key) {
+    await message.reply(panel({
+      title: 'levelling config',
+      description: [
+        `announcement channel  ·  ${settings.channelId ? `<#${settings.channelId}>` : 'the active channel'}`,
+        `xp per message  ·  ${settings.xpMin}–${settings.xpMax}`,
+        `cooldown  ·  ${Math.round(settings.cooldown / 1000)}s`,
+        `curve  ·  ${settings.curve}  ·  ${store.curves[settings.curve]?.note ?? ''}`,
+        `multiplier  ·  ${settings.multiplier}×`,
+        `status  ·  ${settings.enabled ? 'on' : 'off'}`,
+        '',
+        `-# level 5 needs ${store.totalFor(5, settings).toLocaleString('en-US')} xp  ·  level 10 needs ${store.totalFor(10, settings).toLocaleString('en-US')}`,
+      ].join('\n'),
+      footer: 'config xp · cooldown · curve · multiplier · channel · message · on|off',
+    }));
+    return;
+  }
+
+  if (key === 'on' || key === 'off') {
+    store.save(guild.id, { enabled: key === 'on' });
+    await message.reply(ok(message, `levelling ${key}.`));
+    return;
+  }
+
+  if (key === 'xp') {
+    const numbers = args.slice(1).map(Number).filter(Number.isFinite);
+    const min = numbers[0];
+    const max = numbers[1] ?? min;
+
+    if (!Number.isFinite(min) || min < 1 || max > 500 || max < min) {
+      await message.reply(no('usage: `,levelling config xp 15 40` — 1 to 500, smallest first.'));
+      return;
+    }
+
+    store.save(guild.id, { xpMin: min, xpMax: max });
+    await message.reply(ok(message, `xp per message **${min}–${max}**.`));
+    return;
+  }
+
+  if (key === 'cooldown') {
+    const seconds = Number.parseInt(args[1], 10);
+    if (!Number.isFinite(seconds) || seconds < 0 || seconds > 3600) {
+      await message.reply(no('usage: `,levelling config cooldown 60` — seconds, 0 to 3600.'));
+      return;
+    }
+
+    store.save(guild.id, { cooldown: seconds * 1000 });
+    await message.reply(ok(message, `cooldown **${seconds}s**.`));
+    return;
+  }
+
+  if (key === 'curve') {
+    const curve = (args[1] ?? '').toLowerCase();
+    if (!store.curves[curve]) {
+      await message.reply(no(`pick one of: ${Object.keys(store.curves).map((name) => `\`${name}\``).join(', ')}.`));
+      return;
+    }
+
+    store.save(guild.id, { curve });
+    await message.reply(ok(message, `curve **${curve}** — ${store.curves[curve].note}.`));
+    return;
+  }
+
+  if (key === 'multiplier') {
+    const multiplier = Number.parseFloat(args[1]);
+    if (!Number.isFinite(multiplier) || multiplier <= 0 || multiplier > 100) {
+      await message.reply(no('usage: `,levelling config multiplier 1.5` — above 0, up to 100.'));
+      return;
+    }
+
+    store.save(guild.id, { multiplier });
+    await message.reply(ok(message, `multiplier **${multiplier}×**.`));
+    return;
+  }
+
+  if (key === 'channel') {
+    const channel = asChannel(guild, args.slice(1).join(' '));
+    if (channel === undefined) {
+      await message.reply(no('usage: `,levelling config channel #general` — or `none` for the active channel.'));
+      return;
+    }
+
+    store.save(guild.id, { channelId: channel?.id ?? null });
+    await message.reply(ok(message, `announcements in ${channel ? `<#${channel.id}>` : 'the active channel'}.`));
+    return;
+  }
+
+  if (key === 'message') {
+    const written = args.slice(1).join(' ').trim().slice(0, 300);
+    if (!written) {
+      await message.reply(no('usage: `,levelling config message {user} reached level {level}.`'));
+      return;
+    }
+
+    store.save(guild.id, { message: written });
+    await message.reply(ok(message, 'level up message saved.'));
+    return;
+  }
+
+  await message.reply(no('unknown key — try `xp`, `cooldown`, `curve`, `multiplier`, `channel`, `message`, `on` or `off`.'));
+}
+
+/* ── xp tools ─────────────────────────────────────────────── */
+
+async function testCommand(message) {
+  const settings = store.config(message.guild.id);
+  const state = store.profile(message.guild.id, message.author.id);
+
+  await message.channel.send({
+    content: store.fill(settings.message, {
+      user: `<@${message.author.id}>`,
+      level: state.level + 1,
+      server: message.guild.name,
+    }),
+    allowedMentions: { parse: [] },
+  });
+
+  await message.reply(say(`that is what level ${state.level + 1} will look like${settings.channelId ? ` — the real one goes to <#${settings.channelId}>` : ''}.`));
+}
+
+async function xpCommand(message, args, sign) {
+  const user = asUser(message, args[1]);
+  const amount = Number.parseInt(args[2] ?? args[1], 10);
+
+  if (!user || !Number.isFinite(amount) || amount < 1 || amount > 1_000_000) {
+    await message.reply(no(`usage: \`,levelling ${sign > 0 ? 'addxp' : 'removexp'} @user 50\``));
+    return;
+  }
+
+  const settings = store.config(message.guild.id);
+  const current = store.profile(message.guild.id, user.id).xp;
+  const next = store.setXp(message.guild.id, user.id, Math.max(0, current + sign * amount));
+
+  await message.reply(ok(message, `**${user.username}** is on ${next.toLocaleString('en-US')} xp (level ${store.levelOf(next, settings)}).`));
+}
+
+async function resetCommand(message, args) {
+  const target = (args[0] ?? '').toLowerCase();
+
+  if (target === 'all') {
+    const removed = store.resetGuild(message.guild.id);
+    await message.reply(ok(message, `reset the whole server — ${removed} member${removed === 1 ? '' : 's'} cleared.`));
+    return;
+  }
+
+  const user = asUser(message, args[0]);
+  if (!user) {
+    await message.reply(no('usage: `,levelling reset all` or `,levelling resetxp @user`.'));
+    return;
+  }
+
+  store.resetUser(message.guild.id, user.id);
+  await message.reply(ok(message, `**${user.username}** is back to level 0.`));
+}
+
+async function blacklistCommand(message, args) {
+  const guild = message.guild;
+  const action = (args[0] ?? 'list').toLowerCase();
+
+  if (action === 'list') {
+    const entries = store.blacklist(guild.id);
+    await message.reply(panel({
+      title: 'levelling blacklist',
+      description: entries.length
+        ? entries.map((entry) => `${entry.kind}  ·  ${entry.kind === 'role' ? `<@&${entry.targetId}>` : entry.kind === 'channel' ? `<#${entry.targetId}>` : `<@${entry.targetId}>`}`).join('\n')
+        : '-# nobody is excluded — everyone earns xp.',
+      footer: 'blacklist add #channel|@user|@role  ·  blacklist remove <same>',
+    }));
+    return;
+  }
+
+  if (action !== 'add' && action !== 'remove') {
+    await message.reply(no('usage: `,levelling blacklist add #channel|@user|@role` or `list`.'));
+    return;
+  }
+
+  const role = message.mentions.roles.first();
+  const channel = message.mentions.channels.first();
+  const user = message.mentions.users.first();
+
+  let kind = null;
+  let targetId = null;
+
+  if (channel) { kind = 'channel'; targetId = channel.id; }
+  else if (role) { kind = 'role'; targetId = role.id; }
+  else if (user) { kind = 'user'; targetId = user.id; }
+  else {
+    const raw = (args[1] ?? '').replace(/[<@&#!>]/g, '');
+    if (/^\d{17,20}$/.test(raw)) {
+      targetId = raw;
+      kind = guild.roles.cache.has(raw) ? 'role' : guild.channels.cache.has(raw) ? 'channel' : 'user';
+    }
+  }
+
+  if (!kind || !targetId) {
+    await message.reply(no('mention a channel, role or member — or give its id.'));
+    return;
+  }
+
+  if (action === 'add') store.block(guild.id, kind, targetId);
+  else store.unblock(guild.id, kind, targetId);
+
+  const label = kind === 'role' ? `<@&${targetId}>` : kind === 'channel' ? `<#${targetId}>` : `<@${targetId}>`;
+  await message.reply(ok(message, `${label} ${action === 'add' ? 'will not earn xp' : 'earns xp again'}.`));
+}
+
+/* ── the command ──────────────────────────────────────────── */
+
+export async function prefix(message, args) {
+  if (!message.guild) return;
+
+  const sub = (args[0] ?? '').toLowerCase();
+
+  if (!sub || sub === 'setup') {
+    await panelCommand(message);
+    return;
+  }
+
+  if (!allows(message.member, 'alias')) {
+    await message.reply(no(refusal('alias')));
+    return;
+  }
+
+  const rest = args.slice(1);
+
+  switch (sub) {
+    case 'config':
+      await configCommand(message, rest);
+      break;
+
+    case 'test':
+      await testCommand(message);
+      break;
+
+    case 'addxp':
+      await xpCommand(message, args, 1);
+      break;
+
+    case 'removexp':
+      await xpCommand(message, args, -1);
+      break;
+
+    case 'resetxp':
+      await resetCommand(message, rest);
+      break;
+
+    case 'reset':
+      await resetCommand(message, rest);
+      break;
+
+    case 'blacklist':
+      await blacklistCommand(message, rest);
+      break;
+
+    default:
+      await message.reply(say(usage));
+  }
 }

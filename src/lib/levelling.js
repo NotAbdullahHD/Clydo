@@ -5,41 +5,60 @@ import { sql } from './sqlite.js';
 /**
  * levelling.
  *
- * nothing is guessed from a role name any more: the announcement channel, the
- * message and every reward role are stored per server, which is what the setup
- * card writes. xp is still earned by talking — a small random amount, no more
- * often than the configured cooldown — so somebody who spams cannot outrun
- * somebody who actually talks.
- *
- * the curve is the familiar one: 100 xp for level 1, 155 more for level 2, 220
- * more for level 3.
+ * the defaults are arcane's, since that is the bot people already know: the
+ * linear curve `(level * 100) + 75`, 15–40 xp a message, a one minute cooldown
+ * and no ceiling. everything is stored per server, so `,levelling config` can
+ * change any of it without a dashboard.
  */
 
 export const maxRewards = 12;
 export const placeholders = '{user} {level} {server}';
 
-export const defaults = {
-  channelId: null,
-  message: '**{user}** reached level **{level}**.',
-  xpMin: 15,
-  xpMax: 25,
-  cooldown: 60_000,
-  enabled: true,
+/** the three curves arcane documents, `needed` being the xp from n to n + 1. */
+export const curves = {
+  linear: {
+    label: 'linear',
+    note: '(level × 100) + 75',
+    needed: (level, multiplier) => Math.round((level * 100 + 75) * multiplier),
+  },
+  exponential: {
+    label: 'exponential',
+    note: '5 × level² + level × 50 + 75',
+    needed: (level, multiplier) => Math.round((5 * level ** 2 + level * 50 + 75) * multiplier),
+  },
+  flat: {
+    label: 'flat',
+    note: '1000 every level',
+    needed: (_level, multiplier) => Math.round(1000 * multiplier),
+  },
 };
 
+export const defaults = {
+  channelId: null,
+  message: '{user} reached level **{level}**. gg!',
+  xpMin: 15,
+  xpMax: 40,
+  cooldown: 60_000,
+  enabled: true,
+  curve: 'linear',
+  multiplier: 1,
+};
+
+const curveOf = (name) => curves[String(name ?? '').toLowerCase()] ?? curves.linear;
+
 /** xp to go from `level` to `level + 1`. */
-export const needed = (level) => 5 * level ** 2 + 50 * level + 100;
+export const needed = (level, settings = defaults) => curveOf(settings.curve).needed(level, settings.multiplier);
 
 /** everything the levels below `level` cost, from zero. */
-export function totalFor(level) {
+export function totalFor(level, settings = defaults) {
   let sum = 0;
-  for (let step = 0; step < level; step += 1) sum += needed(step);
+  for (let step = 0; step < level; step += 1) sum += needed(step, settings);
   return sum;
 }
 
-export function levelOf(xp) {
+export function levelOf(xp, settings = defaults) {
   let level = 0;
-  while (xp >= totalFor(level + 1)) level += 1;
+  while (level < 1000 && xp >= totalFor(level + 1, settings)) level += 1;
   return level;
 }
 
@@ -47,7 +66,7 @@ export function levelOf(xp) {
 
 export function config(guildId) {
   const row = sql()
-    .prepare('SELECT channel_id, message, xp_min, xp_max, cooldown, enabled FROM levelling WHERE guild_id = ?')
+    .prepare('SELECT channel_id, message, xp_min, xp_max, cooldown, enabled, curve, multiplier FROM levelling WHERE guild_id = ?')
     .get(guildId);
 
   if (!row) return { ...defaults };
@@ -59,6 +78,8 @@ export function config(guildId) {
     xpMax: row.xp_max,
     cooldown: row.cooldown,
     enabled: Boolean(row.enabled),
+    curve: row.curve || defaults.curve,
+    multiplier: row.multiplier || 1,
   };
 }
 
@@ -67,17 +88,29 @@ export function save(guildId, patch) {
 
   sql()
     .prepare(`
-      INSERT INTO levelling (guild_id, channel_id, message, xp_min, xp_max, cooldown, enabled)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO levelling (guild_id, channel_id, message, xp_min, xp_max, cooldown, enabled, curve, multiplier)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (guild_id) DO UPDATE SET
         channel_id = excluded.channel_id,
         message = excluded.message,
         xp_min = excluded.xp_min,
         xp_max = excluded.xp_max,
         cooldown = excluded.cooldown,
-        enabled = excluded.enabled
+        enabled = excluded.enabled,
+        curve = excluded.curve,
+        multiplier = excluded.multiplier
     `)
-    .run(guildId, next.channelId, next.message, next.xpMin, next.xpMax, next.cooldown, next.enabled ? 1 : 0);
+    .run(
+      guildId,
+      next.channelId,
+      next.message,
+      next.xpMin,
+      next.xpMax,
+      next.cooldown,
+      next.enabled ? 1 : 0,
+      next.curve,
+      next.multiplier,
+    );
 
   return next;
 }
@@ -104,6 +137,40 @@ export function dropReward(guildId, level) {
   sql().prepare('DELETE FROM levelling_roles WHERE guild_id = ? AND level = ?').run(guildId, level);
 }
 
+/* ── blacklist ────────────────────────────────────────────── */
+
+export function blacklist(guildId) {
+  return sql()
+    .prepare('SELECT kind, target_id FROM levelling_blacklist WHERE guild_id = ? ORDER BY kind, target_id')
+    .all(guildId)
+    .map((row) => ({ kind: row.kind, targetId: row.target_id }));
+}
+
+export function block(guildId, kind, targetId) {
+  sql()
+    .prepare('INSERT INTO levelling_blacklist (guild_id, kind, target_id) VALUES (?, ?, ?) ON CONFLICT (guild_id, kind, target_id) DO NOTHING')
+    .run(guildId, kind, targetId);
+}
+
+export function unblock(guildId, kind, targetId) {
+  sql()
+    .prepare('DELETE FROM levelling_blacklist WHERE guild_id = ? AND kind = ? AND target_id = ?')
+    .run(guildId, kind, targetId);
+}
+
+/** is this person, channel or role excluded from earning? */
+export function blocked(guildId, { channelId, userId, roleIds = [] }) {
+  const entries = blacklist(guildId);
+  if (!entries.length) return false;
+
+  return entries.some((entry) => {
+    if (entry.kind === 'channel') return entry.targetId === channelId;
+    if (entry.kind === 'user') return entry.targetId === userId;
+    if (entry.kind === 'role') return roleIds.includes(entry.targetId);
+    return false;
+  });
+}
+
 /* ── xp ───────────────────────────────────────────────────── */
 
 const read = (guildId, userId) => sql()
@@ -111,15 +178,20 @@ const read = (guildId, userId) => sql()
   .get(guildId, userId) ?? { xp: 0, at: 0 };
 
 export function profile(guildId, userId) {
+  const settings = config(guildId);
   const row = read(guildId, userId);
-  const level = levelOf(row.xp);
-  const floor = totalFor(level);
-  const span = needed(level);
+  const level = levelOf(row.xp, settings);
+  const floor = totalFor(level, settings);
+  const span = needed(level, settings);
   const into = row.xp - floor;
 
   const above = sql()
     .prepare('SELECT COUNT(*) AS n FROM levelling_xp WHERE guild_id = ? AND xp > ?')
     .get(guildId, row.xp)?.n ?? 0;
+
+  const counted = sql()
+    .prepare('SELECT COUNT(*) AS n FROM levelling_xp WHERE guild_id = ? AND xp > 0')
+    .get(guildId)?.n ?? 0;
 
   return {
     xp: row.xp,
@@ -127,12 +199,14 @@ export function profile(guildId, userId) {
     into,
     span,
     rank: above + 1,
+    counted,
     percent: Math.max(0, Math.min(100, Math.round((into / span) * 100))),
+    share: counted > 0 ? Math.max(1, Math.round(((above + 1) / counted) * 100)) : 100,
   };
 }
 
 /** one message worth of xp, or null while the cooldown is still running. */
-export function award(guildId, userId, settings) {
+export function award(guildId, userId, settings = config(guildId)) {
   const now = Date.now();
   const row = read(guildId, userId);
 
@@ -148,8 +222,10 @@ export function award(guildId, userId, settings) {
     `)
     .run(guildId, userId, xp, now);
 
-  return { before: levelOf(row.xp), after: levelOf(xp), xp };
+  return { before: levelOf(row.xp, settings), after: levelOf(xp, settings), xp };
 }
+
+/* ── housekeeping ─────────────────────────────────────────── */
 
 /** `{user} is level {level}` — one pass, no template engine. */
 export function fill(template, { user, level, server }) {
@@ -157,6 +233,42 @@ export function fill(template, { user, level, server }) {
     .replaceAll('{user}', user)
     .replaceAll('{level}', String(level))
     .replaceAll('{server}', server);
+}
+
+export function setXp(guildId, userId, xp) {
+  const value = Math.max(0, Math.round(xp));
+
+  sql()
+    .prepare(`
+      INSERT INTO levelling_xp (guild_id, user_id, xp, at) VALUES (?, ?, ?, ?)
+      ON CONFLICT (guild_id, user_id) DO UPDATE SET xp = excluded.xp
+    `)
+    .run(guildId, userId, value, 0);
+
+  return value;
+}
+
+export const resetUser = (guildId, userId) => sql()
+  .prepare('DELETE FROM levelling_xp WHERE guild_id = ? AND user_id = ?')
+  .run(guildId, userId).changes;
+
+export const resetGuild = (guildId) => sql()
+  .prepare('DELETE FROM levelling_xp WHERE guild_id = ?')
+  .run(guildId).changes;
+
+/** the highest xp in the server, one row per member. */
+export function leaderboard(guildId, limit = 100) {
+  const settings = config(guildId);
+
+  return sql()
+    .prepare('SELECT user_id, xp FROM levelling_xp WHERE guild_id = ? AND xp > 0 ORDER BY xp DESC, user_id ASC LIMIT ?')
+    .all(guildId, limit)
+    .map((row, index) => ({
+      rank: index + 1,
+      userId: row.user_id,
+      xp: row.xp,
+      level: levelOf(row.xp, settings),
+    }));
 }
 
 /* ── the message hook ─────────────────────────────────────── */
@@ -173,17 +285,19 @@ async function grant(message, level) {
   }
 }
 
-async function announce(message, level, settings) {
-  const where = (settings.channelId && message.guild.channels.cache.get(settings.channelId)) || message.channel;
-  if (!where?.isTextBased()) return;
+export async function announce(guild, memberId, level, settings = config(guild.id)) {
+  const where = (settings.channelId && guild.channels.cache.get(settings.channelId)) || null;
+  const target = where ?? null;
 
   const text = fill(settings.message, {
-    user: `<@${message.author.id}>`,
+    user: `<@${memberId}>`,
     level,
-    server: message.guild.name,
+    server: guild.name,
   });
 
-  await where.send({ content: text, allowedMentions: { parse: ['users'] } }).catch(() => {});
+  if (!target?.isTextBased()) return null;
+
+  return target.send({ content: text, allowedMentions: { parse: ['users'] } }).catch(() => null);
 }
 
 export function watch(client) {
@@ -196,11 +310,25 @@ export function watch(client) {
       const settings = config(message.guildId);
       if (!settings.enabled) return;
 
+      const roleIds = [...(message.member?.roles?.cache?.keys?.() ?? [])];
+      if (blocked(message.guildId, { channelId: message.channelId, userId: message.author.id, roleIds })) return;
+
       const result = award(message.guildId, message.author.id, settings);
       if (!result || result.after <= result.before) return;
 
       await grant(message, result.after);
-      await announce(message, result.after, settings);
+
+      const where = (settings.channelId && message.guild.channels.cache.get(settings.channelId)) || message.channel;
+      if (!where?.isTextBased()) return;
+
+      await where.send({
+        content: fill(settings.message, {
+          user: `<@${message.author.id}>`,
+          level: result.after,
+          server: message.guild.name,
+        }),
+        allowedMentions: { parse: ['users'] },
+      }).catch(() => {});
     } catch (error) {
       console.warn('[slink] level skipped —', error?.message ?? error);
     }
