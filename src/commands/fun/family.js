@@ -1,17 +1,32 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, EmbedBuilder } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
 import { get, save } from '../../lib/family.js';
-import { palette } from '../../lib/theme.js';
+import { no, ok, say } from '../../lib/line.js';
+import { panel, palette } from '../../lib/theme.js';
 
 /**
- * `,family` — marry, divorce, adopt, tree and disown in one command, copied from
- * labubu with the same embeds, button labels and wording.
+ * `,family` — marry, divorce, adopt, tree and disown in one command.
+ *
+ * the buttons are still buttons, but everything a person reads is a receipt: a
+ * tick or a cross and one sentence. only the proposal and the tree get a card,
+ * because those are the two times there is more than one thing to say.
  */
 
-const ok = (desc) => new EmbedBuilder().setColor(palette.good).setDescription(desc);
-const fail = (desc) => new EmbedBuilder().setColor(palette.bad).setDescription(desc);
-const info = (desc) => new EmbedBuilder().setColor(palette.panel).setDescription(desc);
-
 export const name = 'family';
+
+const buttons = (accept, decline) => new ActionRowBuilder().addComponents(
+  new ButtonBuilder().setCustomId('accept').setLabel(accept).setStyle(ButtonStyle.Success),
+  new ButtonBuilder().setCustomId('deny').setLabel(decline).setStyle(ButtonStyle.Danger),
+);
+
+/** a proposal is a card: who is asking, and what happens if you say yes. */
+const ask = (title, note, who, target) => ({
+  content: `${target}`,
+  embeds: [panel({
+    title,
+    description: `**${who.username}**  ·  ${note}\n${target}, do you accept?`,
+    accent: palette.panel,
+  })],
+});
 
 export async function prefix(message, args) {
   const sub = args[0]?.toLowerCase();
@@ -21,37 +36,27 @@ export async function prefix(message, args) {
   /* ── marry ───────────────────────────────────────────── */
 
   if (sub === 'marry') {
-    if (!target) return message.reply({ embeds: [fail('mention someone to marry.')] });
-    if (target.id === authorId) return message.reply({ embeds: [fail("you can't marry yourself.")] });
-    if (target.bot) return message.reply({ embeds: [fail("you can't marry a bot.")] });
+    if (!target) return message.reply(no('mention someone to marry.'));
+    if (target.id === authorId) return message.reply(no('you cannot marry yourself.'));
+    if (target.bot) return message.reply(no('bots are not marrying age.'));
 
     const authorData = await get(authorId);
     const targetData = await get(target.id);
 
-    if (authorData.partnerId) return message.reply({ embeds: [fail('you are already married.')] });
-    if (targetData.partnerId) return message.reply({ embeds: [fail('they are already married.')] });
-
-    const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('accept').setLabel('Accept').setStyle(ButtonStyle.Success),
-      new ButtonBuilder().setCustomId('deny').setLabel('Decline').setStyle(ButtonStyle.Danger),
-    );
+    if (authorData.partnerId) return message.reply(no('you are already married.'));
+    if (targetData.partnerId) return message.reply(no('they are already married.'));
 
     const msg = await message.channel.send({
-      content: `${target}`,
-      embeds: [
-        new EmbedBuilder()
-          .setColor(palette.panel)
-          .setAuthor({ name: `${message.author.username} sent a proposal`, iconURL: message.author.displayAvatarURL() })
-          .setDescription(`${target}, do you accept?`),
-      ],
-      components: [row],
+      ...ask('proposal', 'wants to marry you', message.author, target),
+      components: [buttons('accept', 'decline')],
     });
 
     const collector = msg.createMessageComponentCollector({ componentType: ComponentType.Button, time: 30_000 });
 
     collector.on('collect', async (press) => {
       if (press.user.id !== target.id) {
-        return press.reply({ content: "this isn't for you.", ephemeral: true });
+        await press.reply(say('this proposal is not yours.'));
+        return;
       }
 
       if (press.customId === 'accept') {
@@ -61,15 +66,16 @@ export async function prefix(message, args) {
         await save(targetData);
 
         await press.update({
-          embeds: [
-            new EmbedBuilder()
-              .setColor(palette.good)
-              .setDescription(`💍 **${message.author.username}** and **${target.username}** are now married!`),
-          ],
+          content: '',
+          embeds: [panel({
+            title: 'married',
+            description: `**${message.author.username}**  ·  **${target.username}**`,
+            accent: palette.good,
+          })],
           components: [],
         });
       } else {
-        await press.update({ embeds: [fail(`**${target.username}** declined the proposal.`)], components: [] });
+        await press.update(no(`**${target.username}** declined.`));
       }
     });
 
@@ -84,7 +90,7 @@ export async function prefix(message, args) {
 
   if (sub === 'divorce') {
     const authorData = await get(authorId);
-    if (!authorData.partnerId) return message.reply({ embeds: [fail('you are not married.')] });
+    if (!authorData.partnerId) return message.reply(no('you are not married.'));
 
     const partnerId = authorData.partnerId;
     const partnerData = await get(partnerId);
@@ -94,53 +100,33 @@ export async function prefix(message, args) {
     await save(authorData);
     await save(partnerData);
 
-    await message.reply({
-      embeds: [
-        new EmbedBuilder()
-          .setColor(palette.bad)
-          .setAuthor({ name: message.author.username, iconURL: message.author.displayAvatarURL() })
-          .setDescription(`💔 You divorced <@${partnerId}>.`),
-      ],
-    });
-
+    await message.reply(ok(message, `divorced <@${partnerId}>.`));
     return;
   }
 
   /* ── adopt ───────────────────────────────────────────── */
 
   if (sub === 'adopt') {
-    if (!target) return message.reply({ embeds: [fail('mention someone to adopt.')] });
-    if (target.id === authorId) return message.reply({ embeds: [fail("you can't adopt yourself.")] });
+    if (!target) return message.reply(no('mention someone to adopt.'));
+    if (target.id === authorId) return message.reply(no('you cannot adopt yourself.'));
 
     const authorData = await get(authorId);
-    if (authorData.children.includes(target.id)) {
-      return message.reply({ embeds: [fail('they are already your child.')] });
-    }
+    if (authorData.children.includes(target.id)) return message.reply(no('they are already your child.'));
 
     const childData = await get(target.id);
-    if (childData.parent) return message.reply({ embeds: [fail('they already have a parent.')] });
-
-    const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('accept').setLabel('Join Family').setStyle(ButtonStyle.Success),
-      new ButtonBuilder().setCustomId('deny').setLabel('No thanks').setStyle(ButtonStyle.Danger),
-    );
+    if (childData.parent) return message.reply(no('they already have a parent.'));
 
     const msg = await message.channel.send({
-      content: `${target}`,
-      embeds: [
-        new EmbedBuilder()
-          .setColor(palette.panel)
-          .setAuthor({ name: `${message.author.username} wants to adopt you`, iconURL: message.author.displayAvatarURL() })
-          .setDescription(`${target}, do you accept?`),
-      ],
-      components: [row],
+      ...ask('adoption', 'wants to adopt you', message.author, target),
+      components: [buttons('join', 'no thanks')],
     });
 
     const collector = msg.createMessageComponentCollector({ componentType: ComponentType.Button, time: 30_000 });
 
     collector.on('collect', async (press) => {
       if (press.user.id !== target.id) {
-        return press.reply({ content: "this isn't for you.", ephemeral: true });
+        await press.reply(say('this adoption is not yours.'));
+        return;
       }
 
       if (press.customId === 'accept') {
@@ -151,16 +137,15 @@ export async function prefix(message, args) {
 
         if (authorData.partnerId) {
           const partnerData = await get(authorData.partnerId);
-
           if (!partnerData.children.includes(target.id)) {
             partnerData.children.push(target.id);
             await save(partnerData);
           }
         }
 
-        await press.update({ embeds: [ok(`👶 **${target.username}** joined your family!`)], components: [] });
+        await press.update(ok(message, `**${target.username}** joined the family.`));
       } else {
-        await press.update({ embeds: [fail(`**${target.username}** declined.`)], components: [] });
+        await press.update(no(`**${target.username}** declined.`));
       }
     });
 
@@ -177,21 +162,17 @@ export async function prefix(message, args) {
     const user = target ?? message.author;
     const data = await get(user.id);
 
-    const partner = data.partnerId ? `<@${data.partnerId}>` : 'None';
-    const parent = data.parent ? `<@${data.parent}>` : 'None';
-    const children = data.children.length ? data.children.map((id) => `<@${id}>`).join(', ') : 'None';
-
     await message.reply({
-      embeds: [
-        new EmbedBuilder()
-          .setColor(palette.panel)
-          .setAuthor({ name: `${user.username}'s family`, iconURL: user.displayAvatarURL() })
-          .addFields(
-            { name: 'partner', value: partner, inline: true },
-            { name: 'parent', value: parent, inline: true },
-            { name: 'children', value: children, inline: false },
-          ),
-      ],
+      embeds: [panel({
+        title: 'family tree',
+        description: [
+          `-# ${user.username}`,
+          '',
+          `partner  ·  ${data.partnerId ? `<@${data.partnerId}>` : 'none'}`,
+          `parent  ·  ${data.parent ? `<@${data.parent}>` : 'none'}`,
+          `children  ·  ${data.children.length ? data.children.map((id) => `<@${id}>`).join(', ') : 'none'}`,
+        ].join('\n'),
+      })],
     });
 
     return;
@@ -200,19 +181,16 @@ export async function prefix(message, args) {
   /* ── disown ──────────────────────────────────────────── */
 
   if (sub === 'disown') {
-    if (!target) return message.reply({ embeds: [fail('mention a child to disown.')] });
+    if (!target) return message.reply(no('mention a child to disown.'));
 
     const authorData = await get(authorId);
-    if (!authorData.children.includes(target.id)) {
-      return message.reply({ embeds: [fail('they are not your child.')] });
-    }
+    if (!authorData.children.includes(target.id)) return message.reply(no('they are not your child.'));
 
     authorData.children = authorData.children.filter((child) => child !== target.id);
     await save(authorData);
 
     if (authorData.partnerId) {
       const partnerData = await get(authorData.partnerId);
-
       partnerData.children = partnerData.children.filter((child) => child !== target.id);
       await save(partnerData);
     }
@@ -221,21 +199,18 @@ export async function prefix(message, args) {
     childData.parent = null;
     await save(childData);
 
-    await message.reply({
-      embeds: [
-        new EmbedBuilder()
-          .setColor(palette.bad)
-          .setAuthor({ name: message.author.username, iconURL: message.author.displayAvatarURL() })
-          .setDescription(`🚪 **${target.username}** is no longer part of your family.`),
-      ],
-    });
-
+    await message.reply(ok(message, `**${target.username}** is no longer family.`));
     return;
   }
 
-  await message.reply({
-    embeds: [
-      info('**family commands**\n`family marry @user` — propose\n`family divorce` — end marriage\n`family adopt @user` — adopt\n`family tree` — view family\n`family disown @user` — remove child'),
-    ],
-  });
+  await message.reply(panel({
+    title: 'family',
+    description: [
+      '`family marry @user`  ·  propose',
+      '`family divorce`  ·  end the marriage',
+      '`family adopt @user`  ·  adopt',
+      '`family tree`  ·  look at it',
+      '`family disown @user`  ·  remove a child',
+    ].join('\n'),
+  }));
 }
